@@ -93,6 +93,35 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 .pin{border:0;background:none;font-size:1.3rem;min-width:44px;min-height:44px;cursor:pointer;color:var(--soft)}
 .pin.on{color:#e7a93b}
 .warnbox{background:color-mix(in srgb,#f2a7a7 30%,var(--card));border-radius:12px;padding:8px 12px;margin:8px 0}
+/* practice plans */
+.prac{padding:10px 0;border-bottom:1px dashed var(--line)}.prac:last-child{border-bottom:0}
+.ptask{font-family:var(--serif);font-size:1.08rem;margin:6px 0}
+.ptask.done{color:var(--soft);text-decoration:line-through}
+.wk{display:flex;gap:10px;padding:7px 4px;border-bottom:1px dashed var(--line);font-size:.92rem}.wk:last-child{border-bottom:0}
+.wk b{width:34px;flex:none;font-weight:600}.wk.now{background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:8px}
+.linkbtn{border:0;background:none;color:var(--soft);text-decoration:underline;font:inherit;font-size:.9rem;cursor:pointer;min-height:44px;padding:0 4px}
+/* CV + cover letter editor */
+.ed{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+.ed[hidden]{display:none}
+.edbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card)}
+.edbar .chip.on{background:#4b2e57;color:#fbf3ea}
+.meter{font-size:.9rem;font-weight:600;padding:6px 10px;border-radius:10px;background:var(--skills)}
+.meter.over{background:#f2a7a7}
+.tip{font-size:.88rem;color:var(--soft);padding:6px 14px;border-bottom:1px solid var(--line)}
+.stage{flex:1;overflow:auto;padding:16px 0 40px}
+.scaler{transform-origin:top left}
+.paper{width:794px;min-height:1123px;padding:56px 64px;background:#fff;color:#111;box-shadow:0 4px 24px rgba(0,0,0,.12);font:13px/1.45 Georgia,"Times New Roman",serif;outline:none;
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 1121px,#e5484d 1121px,#e5484d 1123px)}
+.paper h2{font:700 22px/1.2 var(--sans);margin:0 0 2px}
+.paper h3{font:700 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#4b2e57;border-bottom:1px solid #ddd;padding-bottom:4px;margin:14px 0 6px}
+.paper p{margin:0 0 6px}.paper ul{margin:0 0 6px;padding-left:18px}
+.paper .fit{border-left:3px solid #b9a3e8;padding-left:8px;margin-left:-11px}
+.paper .rw{background:#fff3c4}
+.paper.a4{width:794px!important;min-height:0!important;padding:56px 64px!important;font-size:13px!important;line-height:1.45!important;position:absolute;left:-9999px;top:0}
+@media(max-width:700px){.paper{width:auto;min-height:0;padding:22px 18px;font-size:15px;line-height:1.55;background-image:none}.stage{padding:10px}}
+@media print{@page{size:A4;margin:0}body>*:not(#ed){display:none!important}#ed{position:static;display:block}#ed>*:not(#stage),#setup{display:none!important}
+  .stage{padding:0;overflow:visible}.scaler{transform:none!important;width:auto!important;height:auto!important;margin:0!important}
+  .paper{box-shadow:none;background-image:none;min-height:0}.paper .fit{border:0;padding:0;margin:0}.paper .rw{background:none}}
 </style>
 </head>
 <body>
@@ -107,10 +136,12 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 <script src="jobs.js"></script>
 <script src="kitchen.js"></script>
 <script src="mainjobs.js"></script>
+<script src="plans.js"></script>
+<script src="notes/cv-master.js"></script><!-- private, git-ignored: only exists on the laptop -->
 <script>
 // ---------- data ----------
 const KEY = 'growth-journal-v2', OLDKEY = 'growth-journal-v1';
-const AREAS = {life: ['Life admin', '--life'], skills: ['Skills', '--skills'], main: ['Main job', '--main'], side: ['Side jobs', '--side']}; // order = how tracks are listed; jobs last (user's wish)
+const AREAS = {life: ['Life admin', '--life'], health: ['Health', '--study'], skills: ['Skills', '--skills'], main: ['Main job', '--main'], side: ['Side jobs', '--side']}; // order = how tracks are listed; jobs last (user's wish)
 const MOODS = [['🌧', 'low'], ['☁️', 'meh'], ['⛅', 'okay'], ['🌤', 'good'], ['🌈', 'great']];
 const PROMPTS = ['What felt good today?', 'One small win today:', 'What did I learn today?', 'What drained me, what helped?', 'What am I thankful for?', 'What do I want tomorrow to feel like?', 'Something I did for future me:'];
 const CHEERS = ['Small real steps beat big plans.', 'You showed up. That is the hard part.', 'Slow growth is still growth.', 'One thing at a time.', 'Done is better than perfect.'];
@@ -207,19 +238,34 @@ function ensureFocus(s) { // first time: focus = main job, visa/OSHC, side jobs;
   s.goals.forEach(x => x.focus = pick.includes(x));
   return s;
 }
-const SEED = () => ensureFocus({v: 3, theme: 'light', goals: SEED_GOALS(), routines: SEED_ROUTINES(), done: {}, days: {}, myJobs: [], hours: {}, cooked: [], cookGoal: 8,
-  jobs: {'Banyan House (AOD rehab), EOI': {s: 'Applied', at: '2026-11-28'}}});
+// v4: attach weekly plans to the tracks that already exist (their stages and ticks stay), add the home-workout track.
+// Runs once per journal (plansAdded), so a plan or track you delete later stays deleted.
+const MAX_PRACTICE = 2; // practices shown on Today at once (same idea as max 3 focus tracks)
+function addPlans(s) {
+  if (s.plansAdded) return s;
+  for (const [k, on] of [['english', true], ['gym', true], ['swim', false], ['skate', false]]) {
+    if (s.goals.some(x => x.plan?.kind === k)) continue;
+    let x = s.goals.find(x => !x.plan && PLANS[k].match.test(x.title || ''));
+    if (!x && k === 'gym') s.goals.push(x = {...PLANS.gym.goal(), focus: false});
+    if (x) x.plan = {kind: k, on, log: {}};
+  }
+  s.plansAdded = 1;
+  return s;
+}
+const SEED = () => addPlans(ensureFocus({v: 4, theme: 'light', goals: SEED_GOALS(), routines: SEED_ROUTINES(), done: {}, days: {}, myJobs: [], hours: {}, cooked: [], cookGoal: 8,
+  jobs: {'Banyan House (AOD rehab), EOI': {s: 'Applied', at: '2026-11-28'}}}));
 
-// v1 → v3: keep diary pages, moods and theme; v1 tracks/habits were the unrealistic examples, so they are replaced.
-// v2 → v3: keep everything; link the job tracks to their boards and add the cooking track.
+// v1 → v4: keep diary pages, moods and theme; v1 tracks/habits were the unrealistic examples, so they are replaced.
+// v2 → v4: keep everything; link the job tracks to their boards, add the cooking track, then the v4 plans.
+// v3 → v4: keep everything; attach weekly plans (addPlans). Saved CV texts (S.cv) and job copies (S.docs) are kept as they are.
 function fromAny(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.goals)) return null;
-  if (d.v === 3) return patch(ensureFocus({...SEED(), ...d}));
+  if (d.v === 3 || d.v === 4) return patch(addPlans(ensureFocus({...SEED(), ...d, v: 4, plansAdded: d.plansAdded})));
   if (d.v !== 2) return {...SEED(), theme: d.theme || 'light', days: d.days || {}};
-  const s = {...SEED(), ...d, v: 3, goals: d.goals.map(x => ({...x}))};
+  const s = {...SEED(), ...d, v: 4, plansAdded: 0, goals: d.goals.map(x => ({...x}))};
   for (const t of ['main', 'side']) { const x = s.goals.find(x => x.area === t); if (x) x.tool = t; }
   s.goals.push(COOK_GOAL());
-  return patch(ensureFocus(s));
+  return patch(addPlans(ensureFocus(s)));
 }
 let S;
 try { S = fromAny(JSON.parse(localStorage.getItem(KEY))) || fromAny(JSON.parse(localStorage.getItem(OLDKEY))) || SEED(); } catch { S = SEED(); }
@@ -295,11 +341,52 @@ function dishFits(d, foods = selFoods, kinds = selKinds) {
 }
 const cookedMonth = () => new Set(S.cooked.filter(c => c.d.slice(0, 7) === TODAY().slice(0, 7)).map(c => c.id)).size;
 
+// ---------- skill plans (template in plans.js) ----------
+const DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const wday = d => (new Date(d + 'T12:00').getDay() + 6) % 7; // Monday = 0
+const weekNo = d => Math.round((new Date(periodKey('w', d) + 'T12:00') - new Date('2026-11-30T12:00')) / 6048e5);
+const planOf = g => PLANS[g.plan.kind] || PLANS.other;
+const planDays = g => g.plan.days || planOf(g).days;
+const target = g => +g.plan.target || planOf(g).target;
+const planDone = (g, d) => !!g.plan.log?.[d]?.done;
+function planTask(g, d = TODAY()) { // the one task for that day, or null on a rest day
+  const ts = planDays(g)[wday(d)].tasks; if (!ts.length) return null;
+  const t = ts[((weekNo(d) % ts.length) + ts.length) % ts.length], e = g.plan.log?.[d];
+  const dare = e?.dareDay || (g.plan.dare || 0) % 30 + 1, n = nextStep(g)?.step.t || 'the next step of this track';
+  const fill = s => String(s || '').replace(/\{next\}/g, n).replace(/\{dare\}/g, dare);
+  return {...t, t: fill(t.t), link: fill(t.link) || 'Open', url: t.url === 'dare' ? LINKS.dare + '?start=' + dare : t.url};
+}
+const weekCount = (g, wk) => Object.entries(g.plan.log || {}).filter(([k, v]) => v.done && periodKey('w', k) === wk).length;
+function streak(g) { // weeks in a row that hit the weekly target (this week counts once it is hit); a missed day never breaks it
+  let wk = periodKey('w', TODAY()), n = weekCount(g, wk) >= target(g) ? 1 : 0;
+  for (let i = 0; i < 520; i++) { wk = addDays(wk, -7); if (weekCount(g, wk) >= target(g)) n++; else break; }
+  return n;
+}
+function togglePlanDay(g, d = TODAY()) {
+  const log = g.plan.log ||= {}, e = log[d] ||= {}, t = planTask(g, d);
+  if (e.done) { delete e.done; if (e.dareDay) { g.plan.dare = Math.max(0, (g.plan.dare || 0) - 1); delete e.dareDay; } }
+  else { e.done = 1; if (t?.dare) { e.dareDay = (g.plan.dare || 0) % 30 + 1; g.plan.dare = (g.plan.dare || 0) + 1; } }
+}
+const practices = () => S.goals.filter(x => x.plan?.on);
+const timerBtn = (key, min) => `<button class="btn ghost" data-act="timer" data-id="${key}" data-min="${min}">${tm.key === key ? fmtT() : `Start ${min} min`}</button>`;
+function planCard(g, inSheet) { // today's one task: Done, its link, a timer
+  const t = planTask(g), done = planDone(g, TODAY()), P = planOf(g);
+  return `<div class="row"><span class="tag" style="--c:${col(g.area)}">${P.icon} ${esc(P.short)}</span><span class="muted grow">${DAYN[wday(TODAY())]} · ${esc(planDays(g)[wday(TODAY())].d)}</span>
+      <span class="muted">${weekCount(g, periodKey('w', TODAY()))}/${target(g)} this week</span></div>
+    ${t ? `<p class="ptask ${done ? 'done' : ''}">${esc(t.t)}</p>
+    <div class="btns"><button class="btn" data-act="pdone" data-id="${g.id}">${done ? 'Done ✓ (undo)' : 'Done ✓'}</button>${t.url ? ext(t.url, esc(t.link) + ' ↗') : ''}${t.kitchen ? '<button class="btn ghost" data-act="sheet" data-id="kitchen">Open the kitchen</button>' : ''}${done ? '' : timerBtn(g.id, t.min || 20)}
+      ${inSheet ? '' : `<button class="linkbtn" data-act="sheet" data-id="plan:${g.id}">plan + log</button>`}</div>
+    <p class="muted" data-tmsg="${g.id}" aria-live="polite" style="margin:4px 0 0">${tm.key === g.id ? 'Just this. Stop when the timer ends if you want.' : ''}</p>`
+    : `<p class="muted">Rest day.${(i => i < 7 ? ` Next: ${DAYN[(wday(TODAY()) + i) % 7]}, ${esc(planDays(g)[(wday(TODAY()) + i) % 7].d.toLowerCase())}.` : '')([1, 2, 3, 4, 5, 6].find(i => planDays(g)[(wday(TODAY()) + i) % 7].tasks.length) || 7)} ${inSheet ? '' : `<button class="linkbtn" data-act="sheet" data-id="plan:${g.id}">plan + log</button>`}</p>`}`;
+}
+
 // ---------- views ----------
 // Toolbar = only the 4 places. Boards (main jobs, side jobs, kitchen) belong to their track and open as a sheet.
 let view = 'today', areaFilter = 'all', jobFilter = {main: 'all', side: 'open'}, openGoal = null, diaryDate = TODAY(), sheet = null, sheetFrom = null, openJob = null;
 const VIEWS = {today: ['☀︎', 'Today'], tracks: ['❀', 'Tracks'], routines: ['↻', 'Routines'], diary: ['✎', 'Diary']};
-const toolBtn = g => g.tool ? `<button class="btn" data-act="sheet" data-id="${g.tool}" style="margin-top:8px">${TOOLS[g.tool]} ›</button>` : '';
+const toolBtn = g => `<div class="btns">${g.tool ? `<button class="btn" data-act="sheet" data-id="${g.tool}">${TOOLS[g.tool]} ›</button>` : ''}${g.plan ? `<button class="btn ${g.tool ? 'ghost' : ''}" data-act="sheet" data-id="plan:${g.id}">Open the weekly plan ›</button>`
+  : g.area === 'skills' || g.area === 'health' ? `<button class="btn ghost" data-act="addplan" data-id="${g.id}">+ Weekly plan</button>` : ''}</div>`;
+const NEWPLANS = ['swim', 'skate', 'cooking', 'driving', 'other'];
 
 function vToday() {
   const t = TODAY(), day = S.days[t] || {};
@@ -322,9 +409,10 @@ function vToday() {
     ${daily.map(r => tick('routine', r.id, isDone(r), r.t, 'var(--skills)')).join('')}</div>
   <div class="card next"><span class="muted" style="color:inherit">Your next step${first ? ' · ' + esc(AREAS[first.g.area]?.[0] || '') : ''}</span>
     ${first ? `<p>${esc(first.step.t)}</p><div class="muted" style="color:inherit">${esc(first.stage.t)} · ${when(due(first))}</div>
-    <div class="btns"><button class="btn" data-act="step" data-id="${first.step.id}">Done ✓</button><button class="btn ghost" data-act="timer" id="tmr">${tLeft ? fmtT() : 'Start 10 min'}</button><button class="btn ghost" data-act="opengoal" data-id="${first.g.id}">See the track</button></div>
-    <p class="muted" id="tmsg" style="color:inherit;margin:6px 0 0" aria-live="polite">${tLeft ? 'Just this one thing. Stop when the timer ends if you want.' : ''}</p>`
+    <div class="btns"><button class="btn" data-act="step" data-id="${first.step.id}">Done ✓</button>${timerBtn('next', 10)}<button class="btn ghost" data-act="opengoal" data-id="${first.g.id}">See the track</button></div>
+    <p class="muted" data-tmsg="next" style="color:inherit;margin:6px 0 0" aria-live="polite">${tm.key === 'next' ? 'Just this one thing. Stop when the timer ends if you want.' : ''}</p>`
     : `<p>All tracks done. Write in your diary 🌸</p>`}</div>
+  ${practices().length ? `<div class="card"><h3>Today's practice</h3>${practices().map(g => `<div class="prac">${planCard(g)}</div>`).join('')}</div>` : ''}
   <div class="card"><h3>Coming up</h3>
     ${checkins.map(([g, n]) => `<button class="row" data-act="jobopen" data-id="${g.tool}" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:10px 4px;min-height:48px;cursor:pointer;border-bottom:1px dashed var(--line)">
       <span class="grow">🔒 Personal check-in${nudges.length && g.tool === 'main' ? ' (follow-ups waiting)' : ''}</span><span class="muted">${when(due(n))} ›</span></button>`).join('')}
@@ -338,7 +426,8 @@ function vToday() {
 
 function vTracks() {
   const chips = ['all', ...Object.keys(AREAS)].map(a => `<button class="chip ${areaFilter === a ? 'on' : ''}" style="--c:${a === 'all' ? 'var(--accent)' : col(a)}" data-act="filter" data-id="${a}">${a === 'all' ? 'All' : AREAS[a][0]}</button>`).join('');
-  const all = S.goals.filter(g => areaFilter === 'all' || g.area === areaFilter), parked = all.filter(g => !g.focus && g.id !== openGoal);
+  const all = S.goals.filter(g => areaFilter === 'all' || g.area === areaFilter), parked = all.filter(g => !g.focus && !g.plan?.on && g.id !== openGoal);
+  const prac = all.filter(g => !g.focus && g.plan?.on && g.id !== openGoal);
   const ord = Object.keys(AREAS), list = all.filter(g => g.focus || g.id === openGoal).sort((a, b) => ord.indexOf(a.area) - ord.indexOf(b.area));
   return `<div class="chips scroll">${chips}</div>
   <p class="muted">Focus on ${MAX_FOCUS} tracks at most. The rest wait below until you pick them.</p>
@@ -347,9 +436,14 @@ function vTracks() {
     ${bar('g-' + g.id, goalPct(g), col(g.area))}
     ${g.measure ? `<div class="muted">Done when: ${esc(g.measure)}</div>` : ''}
     <div class="muted">Next: <b>${esc(nextText(g))}</b>${g.by ? ' · ' + when(g.by) : ''}</div>${toolBtn(g)}</div>`).join('')}
+  ${prac.length ? `<h3 style="margin:16px 4px 0">Daily practice <span class="muted">(on Today, ${MAX_PRACTICE} at most)</span></h3>
+    ${prac.map(g => `<div class="card" style="cursor:pointer" data-act="open" data-id="${g.id}"><div class="row"><span class="tag" style="--c:${col(g.area)}">${planOf(g).icon} ${esc(planOf(g).short)}</span><h3 class="grow" style="margin:0">${esc(g.title)}</h3></div>
+      <div class="muted">${weekCount(g, periodKey('w', TODAY()))}/${target(g)} this week · ${streak(g)} week streak</div>${toolBtn(g)}</div>`).join('')}` : ''}
   ${parked.length ? `<details class="card"><summary class="row" style="cursor:pointer;min-height:44px;list-style:none"><h3 class="grow" style="margin:0">Parked for later (${parked.length})</h3><span class="muted">tap to see</span></summary>
     ${parked.map(g => `<div class="row" style="padding:8px 0;border-top:1px dashed var(--line)"><span class="tag" style="--c:${col(g.area)}">${AREAS[g.area]?.[0] || ''}</span><span class="grow">${esc(g.title)}</span><button class="btn ghost" data-act="focus" data-id="${g.id}">Focus</button></div>`).join('')}</details>` : ''}
-  <button class="btn" data-act="addgoal" style="width:100%;margin:8px 0">+ New track</button>`;
+  <button class="btn" data-act="addgoal" style="width:100%;margin:8px 0">+ New track</button>
+  <div class="card"><h3>New skill with a weekly plan</h3><p class="muted">One tap: a goal, a weekly cycle, one task a day with a link, and a log.</p>
+    <div class="chips">${NEWPLANS.map(k => `<button class="chip" data-act="newplan" data-id="${k}">${PLANS[k].icon} ${k === 'other' ? 'Other skill' : esc(PLANS[k].name)}</button>`).join('')}</div></div>`;
 }
 
 function goalFull(g) {
@@ -380,7 +474,7 @@ function vBoard(b) {
   return `<p class="muted">${B.note}</p>
   ${nj ? `<div class="card next"><span class="muted" style="color:inherit">${B.next}</span><p>${esc(nj.job)}</p>
     <div class="muted" style="color:inherit">${esc(nj.pay)}</div>
-    <div class="btns">${nj.url ? ext(nj.url, nj.urlKind === 'search' ? 'Search for it' : 'Open the apply page', 'btn') : ''}<button class="btn ${nj.url ? 'ghost' : ''}" data-act="jobset" data-id="${esc(nj.job)}" data-s="Applied">I applied ✓</button></div>
+    <div class="btns">${nj.url ? ext(nj.url, nj.urlKind === 'search' ? 'Search for it' : 'Open the apply page', 'btn') : ''}<button class="btn ghost" data-act="cv" data-id="${esc(nj.job)}">CV + letter</button><button class="btn ${nj.url ? 'ghost' : ''}" data-act="jobset" data-id="${esc(nj.job)}" data-s="Applied">I applied ✓</button></div>
     ${nj.how ? `<p class="muted" style="color:inherit">${esc(nj.how)}</p>` : ''}</div>` : ''}
   <div class="card"><div class="row"><h3 class="grow">Hours this fortnight (all jobs)</h3><b>${fn} / ${VISA_CAP}</b></div>
     ${bar('hrs', pct(fn, VISA_CAP), 'var(--side)', fn > VISA_CAP)}
@@ -395,6 +489,7 @@ function vBoard(b) {
       ${j.stretch ? `<p><b>Trains:</b> ${esc(j.stretch)}</p>` : ''}
       ${j.needs ? `<p><b>Needs:</b> ${esc(j.needs)}</p>` : ''}${j.notes ? `<p>${esc(j.notes)}</p>` : ''}${j.how ? `<p><b>How:</b> ${esc(j.how)}</p>` : ''}${j.check ? `<p class="muted"><b>When to check:</b> ${esc(j.check)}</p>` : ''}
       ${j.url ? ext(j.url, j.urlKind === 'guide' ? 'Open the guide' : j.urlKind === 'pd' ? 'Open the job description' : j.urlKind === 'search' ? 'Search for it' : 'Open the apply page', 'btn') : ''}
+      <button class="btn ghost" data-act="cv" data-id="${esc(j.job)}">Tailor my CV + letter${S.docs?.[j.job] ? ' (edited)' : ''}</button>
       <div class="chips" style="margin-top:8px">${JOB_STEPS.map(x => `<button class="chip small ${s.s === x ? 'on' : ''}" style="--c:var(--side)" data-act="jobset" data-id="${esc(j.job)}" data-s="${x}">${x}</button>`).join('')}</div>
       ${s.at ? `<p class="muted">${esc(s.s)} on ${nice(s.at)}</p>` : ''}
       ${j.mine ? `<button class="btn ghost" data-act="deljob" data-id="${esc(j.job)}">Remove this job</button>` : ''}
@@ -432,6 +527,29 @@ function vKitchen() {
     ${c.length ? `<p class="muted">Last cooked ${nice(c[c.length - 1].d)}</p>` : ''}</div></details>`; }).join('') || `<p class="muted">${cuisine === 'pinned' ? 'Tap ☆ on a dish to pin it here.' : 'Nothing matches. Tap fewer things.'}</p>`}</div>`;
 }
 
+function vPlan(g) { // one skill plan: today, this week, log, progress, links, change the plan
+  const P = planOf(g), t = TODAY(), wk = periodKey('w', t), e = g.plan.log?.[t] || {}, wc = weekCount(g, wk);
+  const fs = [...(P.fields?.all || []), ...(P.fields?.[wday(t)] || [])];
+  const hist = Object.entries(g.plan.log || {}).filter(([k, v]) => k <= t && (v.done || Object.keys(v).some(x => !['done', 'dareDay'].includes(x) && v[x]))).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12);
+  const val = v => Object.entries(v).filter(([k, x]) => !['done', 'dareDay'].includes(k) && x).map(([k, x]) => `${esc(([...(P.fields?.all || []), ...Object.values(P.fields || {}).flat()].find(f => f[0] === k) || [k, k])[1])}: ${esc(x)}`).join(' · ');
+  return `<p class="muted">${esc(P.note)}</p>
+  <div class="card"><div class="muted">Goal${g.by ? ' · ' + when(g.by) : ''}</div><h3 style="margin:2px 0">${esc(g.title)}</h3>${g.measure ? `<div class="muted">Done when: ${esc(g.measure)}</div>` : ''}</div>
+  <div class="card">${planCard(g, true)}${g.plan.on ? '' : `<div class="warnbox" style="background:color-mix(in srgb,var(--life) 40%,var(--card))">Not on Today yet. <button class="btn ghost" data-act="pon" data-id="${g.id}">Show on Today</button></div>`}</div>
+  ${fs.length ? `<div class="card"><h3>Log today</h3>${fs.map(([k, n]) => `<div class="field"><b>${esc(n)}</b><input type="text" data-f="plog" data-id="${g.id}|${k}" value="${esc(e[k])}"></div>`).join('')}<p class="muted">Saves as you type.</p></div>` : ''}
+  <div class="card"><div class="row"><h3 class="grow">This week</h3><b>${wc} / ${target(g)}</b></div>${bar('pw-' + g.id, pct(wc, target(g)), col(g.area))}
+    <div class="muted">${streak(g)} week${streak(g) === 1 ? '' : 's'} in a row with ${target(g)}+ days. A missed day doesn't break it; a missed week does.</div>
+    ${DAYN.map((n, i) => { const d = addDays(wk, i), x = planTask(g, d); return `<div class="wk ${d === t ? 'now' : ''}"><b>${n}</b><span class="grow">${x ? `${esc(planDays(g)[i].d)}${x.min ? ` · ${x.min} min` : ''}` : '<span class="muted">Rest</span>'}</span>${planDone(g, d) ? '✓' : ''}</div>`; }).join('')}</div>
+  <div class="card"><h3>Log</h3>${hist.length ? hist.map(([k, v]) => `<div class="wk"><b>${nice(k)}</b><span class="grow">${v.done ? '✓ done' : ''}${v.done && val(v) ? ' · ' : ''}${val(v)}</span></div>`).join('') : '<p class="muted">Nothing yet. Your days show here.</p>'}</div>
+  ${P.links.length ? `<div class="card"><h3>Free links</h3><div class="btns">${P.links.map(([n, u]) => ext(u, esc(n) + ' ↗')).join('')}</div></div>` : ''}
+  <details class="card"><summary class="row" style="cursor:pointer;min-height:44px;list-style:none"><h3 class="grow" style="margin:0">Change the plan</h3><span class="muted">tap</span></summary>
+    <div class="btns"><button class="btn ghost" data-act="pon" data-id="${g.id}">${g.plan.on ? 'Hide from Today' : 'Show on Today'}</button></div>
+    <div class="row" style="margin-top:10px"><span class="grow">Days a week that keep the streak</span><input type="number" min="1" max="7" data-f="ptarget" data-id="${g.id}" value="${target(g)}" aria-label="Days a week"></div>
+    <p class="muted">${g.plan.days ? 'Your own plan.' : 'Changing a day makes this plan yours (rotating tasks stop for that plan).'} Empty = rest day. {next} = the next step of this track.</p>
+    ${planDays(g).map((d, i) => `<div class="field"><b>${DAYN[i]}</b><input type="text" data-f="pday" data-id="${g.id}|${i}" value="${esc(d.tasks[0]?.t)}" placeholder="Rest day"><input type="url" data-f="purl" data-id="${g.id}|${i}" value="${esc(d.tasks[0]?.url === 'dare' ? '' : d.tasks[0]?.url)}" placeholder="Link (optional)"></div>`).join('')}
+    ${g.plan.days && PLANS[g.plan.kind] && g.plan.kind !== 'other' ? `<button class="btn ghost" data-act="preset" data-id="${g.id}">Go back to the ready-made plan</button>` : ''}
+    <button class="btn ghost" data-act="delplan" data-id="${g.id}">Remove the plan (the track stays)</button></details>`;
+}
+
 function vRoutines() {
   const NAMES = {d: ['Daily', 'resets every day'], w: ['Weekly', 'resets every Monday'], m: ['Monthly', 'resets on the 1st']};
   return `<p class="muted">Real chores and checks. Tap ✕ to remove one, type to add your own. "edit me" = change it to yours.</p>` + Object.keys(NAMES).map(f => { const rs = S.routines.filter(r => r.f === f), d = rs.filter(isDone).length;
@@ -465,17 +583,20 @@ function vBackup() {
   <div class="card"><h3>Start fresh</h3><p class="muted">Clears everything and puts the starting tracks back.</p><button class="btn ghost" data-act="reset">Reset</button></div>`;
 }
 
-// ---------- 10-minute start timer (not saved; one at a time) ----------
-let tLeft = 0, tId = null;
-const fmtT = () => `⏱ ${Math.floor(tLeft / 60)}:${String(tLeft % 60).padStart(2, '0')} (stop)`;
-function startTimer() {
-  const b = document.getElementById('tmr'), m = document.getElementById('tmsg');
-  if (tId) { clearInterval(tId); tId = null; tLeft = 0; if (b) b.textContent = 'Start 10 min'; if (m) m.textContent = ''; return; }
-  tLeft = 600; if (m) m.textContent = 'Just this one thing. Stop when the timer ends if you want.';
-  const t = () => { const b = document.getElementById('tmr'), m = document.getElementById('tmsg');
-    if (tLeft <= 0) { clearInterval(tId); tId = null; if (b) b.textContent = 'Start 10 min'; if (m) m.textContent = '10 minutes done. Tick it, or keep going.'; return; }
-    if (b) b.textContent = fmtT(); tLeft--; };
-  t(); tId = setInterval(t, 1000);
+// ---------- start timer: 10 min for the next step, the task's own minutes for a practice (not saved; one at a time) ----------
+const tm = {key: null, left: 0, min: 0, id: null};
+const fmtT = () => `⏱ ${Math.floor(tm.left / 60)}:${String(tm.left % 60).padStart(2, '0')} (stop)`;
+function timerShow(key, btn, msg) {
+  document.querySelectorAll(`[data-act="timer"][data-id="${key}"]`).forEach(b => b.textContent = btn);
+  document.querySelectorAll(`[data-tmsg="${key}"]`).forEach(m => m.textContent = msg);
+}
+function startTimer(key, min) {
+  if (tm.id) { const was = tm.key, wm = tm.min; clearInterval(tm.id); Object.assign(tm, {key: null, id: null}); timerShow(was, `Start ${wm} min`, ''); if (was === key) return; }
+  Object.assign(tm, {key, min, left: min * 60});
+  const t = () => {
+    if (tm.left <= 0) { const k = tm.key; clearInterval(tm.id); Object.assign(tm, {key: null, id: null}); timerShow(k, `Start ${min} min`, `${min} minutes done. Tick it, or keep going.`); return; }
+    timerShow(key, fmtT(), 'Just this. Stop when the timer ends if you want.'); tm.left--; };
+  t(); tm.id = setInterval(t, 1000);
 }
 
 // ---------- render ----------
@@ -486,9 +607,11 @@ function render() {
   document.getElementById('nav').innerHTML = Object.entries(VIEWS).map(([k, [ic, n]]) => `<button class="${k === view ? 'on' : ''}" data-act="go" data-id="${k}"><b>${ic}</b>${n}</button>`).join('');
   document.getElementById('app').innerHTML = ({today: vToday, tracks: vTracks, routines: vRoutines, diary: vDiary, backup: vBackup}[view] || vToday)();
   const sh = document.getElementById('sheet'), body = sh.querySelector('.sbody'), top = body?.scrollTop || 0;
+  const pg = sheet?.startsWith('plan:') && S.goals.find(x => x.id === sheet.slice(5) && x.plan);
+  if (sheet?.startsWith('plan:') && !pg) sheet = null; // plan was removed
   sh.hidden = !sheet; document.body.style.overflow = sheet ? 'hidden' : '';
-  sh.innerHTML = sheet ? `<div class="spanel" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shead"><h2 id="sh-t" class="grow">${sheet === 'kitchen' ? 'Kitchen' : BOARD[sheet].title}</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
-    <div class="sbody">${sheet === 'kitchen' ? vKitchen() : vBoard(sheet)}</div></div>` : '';
+  sh.innerHTML = sheet ? `<div class="spanel" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shead"><h2 id="sh-t" class="grow">${pg ? esc(planOf(pg).icon + ' ' + planOf(pg).name) : sheet === 'kitchen' ? 'Kitchen' : BOARD[sheet].title}</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
+    <div class="sbody">${pg ? vPlan(pg) : sheet === 'kitchen' ? vKitchen() : vBoard(sheet)}</div></div>` : '';
   if (sheet) sh.querySelector('.sbody').scrollTop = top; // keep place in the list after a tap
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(el => { el.style.width = el.dataset.w + '%'; lastW[el.dataset.k] = el.dataset.w; })));
 }
@@ -513,7 +636,21 @@ document.addEventListener('click', e => {
     focus: () => { const g = S.goals.find(g => g.id === id);
       if (!g.focus && S.goals.filter(x => x.focus).length >= MAX_FOCUS) { alert(`You already focus on ${MAX_FOCUS} tracks. Park one first (open it, then "Park for later").`); return true; }
       g.focus = !g.focus; },
-    timer: () => { startTimer(); return true; },
+    timer: () => { startTimer(id, +el.dataset.min || 10); return true; },
+    pdone: () => { togglePlanDay(S.goals.find(g => g.id === id)); if (tm.key === id) startTimer(id, tm.min); },
+    pon: () => { const g = S.goals.find(g => g.id === id);
+      if (!g.plan.on && practices().length >= MAX_PRACTICE) { alert(`Today already shows ${MAX_PRACTICE} practices. Hide one first (its plan → Change the plan → Hide from Today).`); return true; }
+      g.plan.on = !g.plan.on; },
+    addplan: () => { const g = S.goals.find(g => g.id === id), k = NEWPLANS.concat('english', 'gym').find(k => k !== 'other' && PLANS[k].match.test(g.title)) || 'other';
+      g.plan = {kind: k, on: practices().length < MAX_PRACTICE, log: {}}; sheet = 'plan:' + id; },
+    newplan: () => { // one tap: open the plan if it exists, link it to a matching track, or make a new track with it
+      let g = id !== 'other' && (S.goals.find(x => x.plan?.kind === id) || S.goals.find(x => !x.plan && PLANS[id].match.test(x.title || '')));
+      if (!g) S.goals.push(g = {...PLANS[id].goal(), focus: false});
+      g.plan ||= {kind: id, on: practices().length < MAX_PRACTICE, log: {}};
+      sheetFrom = el; sheet = 'plan:' + g.id; },
+    preset: () => { delete S.goals.find(g => g.id === id).plan.days; },
+    delplan: () => { const g = S.goals.find(g => g.id === id); if (confirm('Remove this weekly plan and its log? The track and its steps stay.')) { delete g.plan; sheet = null; } },
+    cv: () => { openEd(id); return true; },
     open: () => { if (e.target.closest('input,button,select,textarea')) return; openGoal = id; },
     close: () => { openGoal = null; },
     addgoal: () => { const g = {focus: S.goals.filter(x => x.focus).length < MAX_FOCUS, id: uid(), area: areaFilter === 'all' ? 'skills' : areaFilter, title: 'New goal: what exactly, how much, by when?', measure: '', by: addDays(TODAY(), 30), why: '', stages: [st('Stage 1', addDays(TODAY(), 14), [])]}; S.goals.push(g); openGoal = g.id; },
@@ -558,7 +695,7 @@ document.addEventListener('change', e => {
     save(); render();
   }
   if (f === 'area') { S.goals.find(g => g.id === el.dataset.id).area = el.value; save(); render(); }
-  if (f === 'by' || f === 'sby' || f === 'hrs') { save(); render(); }
+  if (['by', 'sby', 'hrs', 'ptarget', 'pday', 'purl'].includes(f)) { save(); render(); }
   if (el.id === 'imp' && el.files[0]) el.files[0].text().then(t => {
     let d, raw; try { raw = JSON.parse(t); d = fromAny(raw); } catch {}
     if (!d) return alert('That file is not a Growth Journal backup.');
@@ -571,6 +708,17 @@ document.addEventListener('input', e => { // typing saves without re-rendering, 
   else if (f === 'sby') findStage(id).s.by = el.value;
   else if (f === 'hrs') { const wk = periodKey('w', TODAY()); (S.hours[wk] ||= {})[id] = Math.max(0, +el.value || 0); }
   else if (f === 'cookgoal') S.cookGoal = Math.max(1, +el.value || 8);
+  else if (f[0] === 'p') { // plan fields: id = goalId|key
+    const [gid, k] = id.split('|'), g = S.goals.find(g => g.id === gid);
+    if (f === 'plog') ((g.plan.log ||= {})[TODAY()] ||= {})[k] = el.value;
+    if (f === 'ptarget') g.plan.target = Math.min(7, Math.max(1, +el.value || 1));
+    if (f === 'pday' || f === 'purl') { // first change copies the ready-made week, so it becomes this plan's own
+      g.plan.days ||= planDays(g).map((d, i) => ({d: d.d, tasks: d.tasks.length ? [{...d.tasks[((weekNo(TODAY()) % d.tasks.length) + d.tasks.length) % d.tasks.length]}] : []}));
+      const d = g.plan.days[+k], v = el.value.trim();
+      if (f === 'pday') { d.tasks = v ? [{...d.tasks[0], t: v, min: d.tasks[0]?.min || 20}] : []; if (v && d.d === 'Rest') d.d = 'Practice'; if (!v) d.d = 'Rest'; }
+      else if (d.tasks[0]) { d.tasks[0].url = /^https?:\/\//.test(v) ? v : ''; d.tasks[0].link = 'Open'; }
+    }
+  }
   else S.goals.find(g => g.id === id)[f] = el.value;
   save();
 });
@@ -594,7 +742,7 @@ if (location.hash === '#selftest') {
   ok(pct(1, 3) === 33 && pct(0, 0) === 0, 'percent');
   ok(esc('<b>') === '&lt;b&gt;', 'escape');
   const v1 = fromAny({theme: 'dark', goals: [{title: 'old'}], routines: [], days: {'2026-12-01': {mood: 3, text: 'hi'}}});
-  ok(v1.v === 3 && v1.days['2026-12-01'].text === 'hi' && v1.theme === 'dark' && v1.goals[0].title !== 'old', 'v1 backup keeps diary, new tracks');
+  ok(v1.v === 4 && v1.days['2026-12-01'].text === 'hi' && v1.theme === 'dark' && v1.goals[0].title !== 'old', 'v1 backup keeps diary, new tracks');
   ok(fromAny({nope: 1}) === null, 'rejects non-backups');
   const fish = new Set(['fish']);
   ok(dishFits(DISHES.find(d => d.id === 'cakho'), fish, new Set()), 'fish → cá kho');
@@ -604,7 +752,7 @@ if (location.hash === '#selftest') {
   ok(new Set(DISHES.map(d => d.id)).size === DISHES.length, 'dish ids unique');
   ok(JOBS.length >= 29 && new Set(JOBS.map(j => j.job)).size === JOBS.length, 'job names unique (used as keys)');
   const v2 = fromAny({v: 2, goals: [{id: 'a', area: 'main', stages: []}, {id: 'b', area: 'side', stages: []}], routines: [], days: {}, jobs: {x: {s: 'Applied'}}});
-  ok(v2.v === 3 && v2.goals[0].tool === 'main' && v2.goals[1].tool === 'side' && v2.goals.some(x => x.tool === 'kitchen') && v2.jobs.x, 'v2 to v3 keeps data, links boards, adds cooking');
+  ok(v2.v === 4 && v2.goals[0].tool === 'main' && v2.goals[1].tool === 'side' && v2.goals.some(x => x.tool === 'kitchen') && v2.jobs.x, 'v2 to v3 keeps data, links boards, adds cooking');
   ok(new Set(MAIN_JOBS.concat(JOBS).map(j => j.job)).size === MAIN_JOBS.length + JOBS.length, 'job names unique across both boards');
   ok(MAIN_JOBS.every(j => j.tags.every(t => BOARD.main.filters[t])), 'main job tags have a filter');
   ok(hashtag({vi: 'Cá kho tộ'}) === 'cakhoto' && hashtag({vi: 'Đậu hũ'}) === 'dauhu', 'reel hashtag');
@@ -612,9 +760,35 @@ if (location.hash === '#selftest') {
   ok(fromAny({v: 3, goals: [{id: 'a', tool: 'main', stages: []}, {id: 'b', area: 'skills', stages: []}], routines: [], days: {}}).goals[1].focus === false, 'v3 data gets focus flags');
   const pv = fromAny({v: 3, goals: [{id: 'a', title: 'Keep my student visa x', area: 'life', stages: [{id: 's', t: 'x', steps: []}]}], routines: [], days: {}});
   ok(pv.goals[0].stages[0].steps.length === 1 && fromAny(pv).goals[0].stages[0].steps.length === 1, 'enrol step added once to saved data');
+  // v4 skill plans
+  const v3 = {v: 3, goals: [{id: 'i', title: 'IELTS: from 6.5 to band 8', area: 'skills', focus: false, stages: [{id: 's1', t: 'x', steps: [{id: 'p1', t: 'done one', done: true}, {id: 'p2', t: 'next one', done: false}]}]},
+    {id: 'w', title: 'Swim 25 m', area: 'skills', focus: true, stages: []}], routines: [], days: {'2026-12-01': {text: 'kept'}}, jobs: {}, cv: {cv: 'x', cl: 'y'}, docs: {J: {cv: '<p>a</p>'}}};
+  const v4 = fromAny(JSON.parse(JSON.stringify(v3)));
+  const ie = v4.goals.find(x => x.id === 'i');
+  ok(v4.v === 4 && ie.plan?.kind === 'english' && ie.plan.on && ie.stages[0].steps[0].done && v4.days['2026-12-01'].text === 'kept', 'v3 → v4: IELTS track gets the English plan, ticks + diary kept');
+  ok(v4.goals.find(x => x.id === 'w').plan?.kind === 'swim' && !v4.goals.find(x => x.id === 'w').plan.on, 'swim track linked to its plan (off Today)');
+  ok(v4.goals.filter(x => x.plan?.kind === 'gym').length === 1 && fromAny(JSON.parse(JSON.stringify(v4))).goals.filter(x => x.plan?.kind === 'gym').length === 1, 'gym track added once, not again on reload');
+  ok(v4.cv.cv === 'x' && v4.docs.J.cv === '<p>a</p>', 'CV texts + tailored copies survive');
+  const noGym = fromAny(JSON.parse(JSON.stringify({...v4, goals: v4.goals.filter(x => x.plan?.kind !== 'gym')})));
+  ok(!noGym.goals.some(x => x.plan?.kind === 'gym'), 'a deleted plan track stays deleted');
+  ok(Object.values(PLANS).every(P => P.days.length === 7 && P.days.every(d => d.tasks.every(t => t.t && (!t.url || t.url === 'dare' || /^https:\/\//.test(t.url))))), 'every plan: 7 days, tasks have text + https links');
+  ok(Object.values(PLANS).every(P => P.links.every(([, u]) => /^https:\/\//.test(u))), 'plan links are https');
+  ok(PLANS.english.days.every(d => d.tasks.length) && PLANS.english.days.every(d => d.tasks.every(t => t.min >= 15)), 'English: a timed task every day');
+  ok(/spot|belly/.test(PLANS.gym.note) && PLANS.gym.days.filter(d => d.tasks.length).length >= 3 && PLANS.gym.days.filter(d => d.tasks.length).length <= 5, 'gym: honest note, 3-5 sessions');
+  ok(planTask(ie, '2026-12-01').t.includes('Task 2') && planTask(ie, '2026-12-08').t !== planTask(ie, '2026-12-01').t, 'English Tuesday = writing, changes each week');
+  const gy = {plan: {kind: 'gym', log: {}}, stages: []};
+  ok(planTask(gy, '2026-12-01') === null && /Day 1\b/.test(planTask(gy, '2026-11-30').t) && planTask(gy, '2026-11-30').url.endsWith('?start=1'), 'gym: Tuesday rest, Monday = Darebee Day 1');
+  togglePlanDay(gy, '2026-11-30'); ok(gy.plan.dare === 1 && /Day 1\b/.test(planTask(gy, '2026-11-30').t) && /Day 2\b/.test(planTask(gy, '2026-12-02').t), 'Darebee day moves on after a session, done day keeps its number');
+  togglePlanDay(gy, '2026-11-30'); ok(!gy.plan.dare && !planDone(gy, '2026-11-30'), 'undo puts the day back');
+  const sw = {plan: {kind: 'swim', log: {}}, stages: [{steps: [{t: 'Float 10 s', done: false}]}]};
+  ok(planTask(sw, '2026-12-01').t.includes('Float 10 s'), 'swim pool day uses the next step of the track');
+  const wk0 = periodKey('w', TODAY()), lg = {};
+  [-14, -7].forEach(o => [0, 2, 4].forEach(i => lg[addDays(wk0, o + i)] = {done: 1}));
+  ok(streak({plan: {kind: 'gym', log: lg}}) === 2 && streak({plan: {kind: 'gym', log: {}}}) === 0, 'streak counts weeks that hit the target');
   console.log('selftest done');
 }
 render();
 </script>
+<script src="cv.js"></script>
 </body>
 </html>

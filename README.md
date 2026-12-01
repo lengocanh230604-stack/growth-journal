@@ -1,4 +1,4 @@
-# Growth Journal (v3, 1 Dec 2026)
+# Growth Journal (v4, 1 Dec 2026)
 
 A calm, pastel journal with real, measurable goals. Works offline, no account, nothing paid.
 
@@ -15,6 +15,9 @@ A calm, pastel journal with real, measurable goals. Works offline, no account, n
 - `jobs.js`: the side-job list (copied from `~/flexible-side-jobs-tracker/v4/data.js`, 30 Nov 2026; IELTS invigilator + CDU marking updated with Muse's 1 Dec news). Edit here to add or fix jobs.
 - `kitchen.js`: 54 dishes (33 Vietnamese + 21 Filipino/Thai/Korean/Japanese/Chinese/Malaysian, picked for soups, sinigang, fried fish, chicken soups) and the ingredient list. Add a dish = add one object.
 - `mainjobs.js`: the main job board (15 Darwin roles: social work path, stretch, transferable, CV), checked 1 Dec 2026.
+- `plans.js`: the skill-plan template + ready-made plans (English/IELTS, home workouts, swimming, ice skating, cooking, driving, other). Add a skill = add one preset. All links checked 1 Dec 2026, all free.
+- `cv.js`: the CV + cover letter editor (no personal text inside).
+- `notes/cv-master.js`: PRIVATE master CV + letter (ISA resume v2 + LWB letter v4). Git-ignored, never online; the laptop copy loads it into the browser once.
 - `index-v1.html`: the old version, kept for reference.
 
 ## What's inside
@@ -26,13 +29,20 @@ A calm, pastel journal with real, measurable goals. Works offline, no account, n
   - Side jobs track → **Side job board**: the 29 jobs from the side-jobs tracker.
   - Both boards: next job to try, status (Applied / Interview / Working / Not for me), follow up after 7 days, "move on?" after 21, hours across all jobs vs 48 a fortnight, add your own job.
   - Cooking track → **Kitchen**: tap what you have (+ kind), filter Soups & fried fish / favourites / cuisine, ★ to pin favourites (they stay on top), steps, YouTube shorts / TikTok / Instagram reels links, "I cooked this" counts toward the monthly goal.
+- **Weekly skill plans** (v4): goal → weekly cycle → ONE task a day with a link and a timer → log + streak.
+  - **Today's practice** shows at most 2 practices (now English + home workouts). Tap Done ✓; "plan + log" opens the plan.
+  - **English (IELTS 6.5 → 8–8.5)**: Mon speaking Part 2 (record, compare with band 8), Tue Task 2 essay in 40 min + Write & Improve, Wed TED talk + 150-word summary, Thu timed reading passage, Fri 10 collocations + Part 2 with Muse (scored strictly), Sat one full timed section, Sun review + log bands L/R/W/S. Tasks rotate each week. Links: British Council IELTS Ready, IDP free tests, IELTS.org samples, Cambridge Write & Improve, IELTS Liz, E2 IELTS.
+  - **Home workouts** (Health track): Darebee Foundation 30 days (Mon/Wed/Fri, the day number moves on by itself), low-impact cardio Thu (Fitness Blender / HASfit), Nike Training Club Sat, rest Tue + Sun. 3 a week keeps the streak. Food + sleep note each day. Honest rule: no spot-reducing belly fat.
+  - **New skill = one tap**: Tracks → "New skill with a weekly plan" (Swimming, Ice skating, Cooking, Driving, Other). It links to your existing track if there is one (swim, skate and IELTS kept all their steps and ticks). Skills without a plan show "+ Weekly plan".
+  - Streak = weeks in a row that hit the weekly target (a missed day never breaks it). Change any day under "Change the plan".
+- **CV + cover letter** (v4): on both job boards, "CV + letter" / "Tailor my CV + letter" opens an editor for that job: the best-fitting roles move up (purple edge), live "x / 2 pages" meter with a red page-break line, yellow lines in the letter that still talk about the old job, + Bullet, + Role, Reset, Copy, Save as PDF. The master texts never change. On a phone (or a new browser): paste them once in "Master texts", or restore a backup from the laptop. They are stored only in that browser.
 - **Routines**: real chores and checks ("edit me" = change to yours). **Diary**: one page a day.
 - **⇩ (top right)**: backup, restore, kitchen goal, start fresh.
 
 ## Data and backups
 - Saved in this browser (localStorage key `growth-journal-v2`). Download a backup now and then.
 - First open after the update: the v1 diary pages, moods and theme carry over; the v1 example tracks/habits are replaced.
-- **Old backups still import**: v1 brings back diary pages and moods only; v2 keeps everything and gets the boards + cooking track added; v3 restores everything.
+- **Old backups still import**: v1 brings back diary pages and moods only; v2 keeps everything and gets the boards + cooking track added; v3 keeps everything and gets the weekly plans + home-workout track (once); v4 restores everything, including the CV texts and tailored copies.
 
 ## Good to know
 - "edit me" = Muse didn't know this part of Hoai's life (chores, skincare, swimming level). Change it in the app.
