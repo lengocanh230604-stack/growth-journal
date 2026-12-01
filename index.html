@@ -139,7 +139,7 @@ const SEED_GOALS = () => [
     st('Write the plan', '2027-02-28', ['Fill in the 1-page plan and save it in my notes'])]),
   g('life', 'Keep my student visa and OSHC valid past 15 Mar 2027', 'New student visa lodged, and OSHC that covers the new visa dates, before 15 Mar 2027.', '2027-03-01',
     'Visa and OSHC both end 15 Mar 2027; the course runs to 30 Nov 2027.', [
-    st('Find out the rules', '2026-12-12', ['Ask CDU International: must I lodge the new visa from outside Australia? (rule since 2 Oct 2026)', 'Ask CDU for a new CoE that covers to 30 Nov 2027', 'Read the Home Affairs subclass 500 page; write my document list']),
+    st('Find out the rules', '2026-12-12', ['Enrol in my CDU units for next semester (deadline + link: check the CDU enrolment email)', 'Ask CDU International: must I lodge the new visa from outside Australia? (rule since 2 Oct 2026)', 'Ask CDU for a new CoE that covers to 30 Nov 2027', 'Read the Home Affairs subclass 500 page; write my document list']),
     st('Get documents', '2027-01-31', ['Download a bank statement for proof of funds', 'Check the new OSHC policy from 16 Mar 2027 covers the new visa dates', 'Put passport, CoE, IELTS result and OSHC in one folder']),
     st('Lodge', '2027-02-28', ['Ask CDU: can I lodge from Vietnam during the 6 Jan trip? Then lodge', 'Save the lodgement receipt (TRN) in the folder'])]),
   g('side', 'Earn side money now: 1 casual job + 2 sign-up gigs', 'First paid shift in 1 casual job, and 2 gig platforms set up. Under 48 hrs a fortnight in term.', '2027-01-31',
@@ -193,6 +193,14 @@ const SEED_ROUTINES = () => [
   ['m', 'Download a Growth Journal backup'],
 ].map(([f, t]) => ({id: uid(), f, t}));
 const MAX_FOCUS = 3;
+const PATCHES = [ // [goal title starts with, step text] added once to saved data, at the top of its first stage
+  ['Keep my student visa', 'Enrol in my CDU units for next semester (deadline + link: check the CDU enrolment email)'],
+];
+function patch(s) {
+  for (const [t, step] of PATCHES) { const g = s.goals.find(g => (g.title || '').startsWith(t));
+    if (g?.stages[0] && !g.stages.some(x => x.steps.some(y => y.t === step))) g.stages[0].steps.unshift({id: uid(), t: step, done: false}); }
+  return s;
+}
 function ensureFocus(s) { // first time: focus = main job, visa/OSHC, side jobs; the rest parked
   if (s.goals.some(x => 'focus' in x)) return s;
   const pick = [s.goals.find(x => x.tool === 'main'), s.goals.find(x => x.area === 'life'), s.goals.find(x => x.tool === 'side')];
@@ -206,12 +214,12 @@ const SEED = () => ensureFocus({v: 3, theme: 'light', goals: SEED_GOALS(), routi
 // v2 → v3: keep everything; link the job tracks to their boards and add the cooking track.
 function fromAny(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.goals)) return null;
-  if (d.v === 3) return ensureFocus({...SEED(), ...d});
+  if (d.v === 3) return patch(ensureFocus({...SEED(), ...d}));
   if (d.v !== 2) return {...SEED(), theme: d.theme || 'light', days: d.days || {}};
   const s = {...SEED(), ...d, v: 3, goals: d.goals.map(x => ({...x}))};
   for (const t of ['main', 'side']) { const x = s.goals.find(x => x.area === t); if (x) x.tool = t; }
   s.goals.push(COOK_GOAL());
-  return ensureFocus(s);
+  return patch(ensureFocus(s));
 }
 let S;
 try { S = fromAny(JSON.parse(localStorage.getItem(KEY))) || fromAny(JSON.parse(localStorage.getItem(OLDKEY))) || SEED(); } catch { S = SEED(); }
@@ -602,6 +610,8 @@ if (location.hash === '#selftest') {
   ok(hashtag({vi: 'Cá kho tộ'}) === 'cakhoto' && hashtag({vi: 'Đậu hũ'}) === 'dauhu', 'reel hashtag');
   const sd = SEED(); ok(sd.goals.filter(x => x.focus).length === 3, 'seed has 3 focus tracks');
   ok(fromAny({v: 3, goals: [{id: 'a', tool: 'main', stages: []}, {id: 'b', area: 'skills', stages: []}], routines: [], days: {}}).goals[1].focus === false, 'v3 data gets focus flags');
+  const pv = fromAny({v: 3, goals: [{id: 'a', title: 'Keep my student visa x', area: 'life', stages: [{id: 's', t: 'x', steps: []}]}], routines: [], days: {}});
+  ok(pv.goals[0].stages[0].steps.length === 1 && fromAny(pv).goals[0].stages[0].steps.length === 1, 'enrol step added once to saved data');
   console.log('selftest done');
 }
 render();
