@@ -100,6 +100,15 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 .wk{display:flex;gap:10px;padding:7px 4px;border-bottom:1px dashed var(--line);font-size:.92rem}.wk:last-child{border-bottom:0}
 .wk b{width:34px;flex:none;font-weight:600}.wk.now{background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:8px}
 .linkbtn{border:0;background:none;color:var(--soft);text-decoration:underline;font:inherit;font-size:.9rem;cursor:pointer;min-height:44px;padding:0 4px}
+/* v5: gym pop-ups, body tracker, English feedback, Ask Muse */
+.vid{position:relative;padding-top:56.25%;margin-top:8px;border-radius:12px;overflow:hidden;background:var(--line)}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.frow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px dashed var(--line);background:none;font:inherit;color:inherit;padding:10px 4px;min-height:52px;cursor:pointer}.frow:last-child{border-bottom:0}
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}.bgrid label{display:grid;gap:4px;font-size:.85rem;color:var(--soft)}.bgrid input[type=number]{width:100%}
+.museBtn{position:fixed;right:14px;bottom:76px;z-index:15;width:56px;height:56px;border-radius:50%;border:0;background:#4b2e57;color:#fbf3ea;font:600 .82rem var(--sans);box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
+.musePanel{position:fixed;right:14px;bottom:140px;z-index:16;width:min(340px,calc(100vw - 28px));max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.musePanel[hidden]{display:none}.mrow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line)}.mrow .btn{min-height:44px;padding:8px 12px}
+@media(min-width:700px){.museBtn{bottom:22px}.musePanel{bottom:88px}}
+@media print{.museBtn,.musePanel{display:none!important}}
 /* CV + cover letter editor */
 .ed{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
 .ed[hidden]{display:none}
@@ -137,6 +146,8 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 <script src="kitchen.js"></script>
 <script src="mainjobs.js"></script>
 <script src="plans.js"></script>
+<script src="gym.js"></script>
+<script src="extras.js"></script>
 <script src="notes/cv-master.js"></script><!-- private, git-ignored: only exists on the laptop -->
 <script>
 // ---------- data ----------
@@ -375,14 +386,14 @@ function planCard(g, inSheet) { // today's one task: Done, its link, a timer
       <span class="muted">${weekCount(g, periodKey('w', TODAY()))}/${target(g)} this week</span></div>
     ${t ? `<p class="ptask ${done ? 'done' : ''}">${esc(t.t)}</p>
     <div class="btns"><button class="btn" data-act="pdone" data-id="${g.id}">${done ? 'Done ✓ (undo)' : 'Done ✓'}</button>${t.url ? ext(t.url, esc(t.link) + ' ↗') : ''}${t.kitchen ? '<button class="btn ghost" data-act="sheet" data-id="kitchen">Open the kitchen</button>' : ''}${done ? '' : timerBtn(g.id, t.min || 20)}
-      ${inSheet ? '' : `<button class="linkbtn" data-act="sheet" data-id="plan:${g.id}">plan + log</button>`}</div>
+      ${inSheet ? '' : `<button class="linkbtn" data-act="sheet" data-id="plan:${g.id}">plan + log</button>`}${!inSheet && done && g.plan.kind === 'english' && !fbToday(g) ? `<button class="linkbtn" data-act="sheet" data-id="plan:${g.id}">add feedback</button>` : ''}</div>
     <p class="muted" data-tmsg="${g.id}" aria-live="polite" style="margin:4px 0 0">${tm.key === g.id ? 'Just this. Stop when the timer ends if you want.' : ''}</p>`
     : `<p class="muted">Rest day.${(i => i < 7 ? ` Next: ${DAYN[(wday(TODAY()) + i) % 7]}, ${esc(planDays(g)[(wday(TODAY()) + i) % 7].d.toLowerCase())}.` : '')([1, 2, 3, 4, 5, 6].find(i => planDays(g)[(wday(TODAY()) + i) % 7].tasks.length) || 7)} ${inSheet ? '' : `<button class="linkbtn" data-act="sheet" data-id="plan:${g.id}">plan + log</button>`}</p>`}`;
 }
 
 // ---------- views ----------
 // Toolbar = only the 4 places. Boards (main jobs, side jobs, kitchen) belong to their track and open as a sheet.
-let view = 'today', areaFilter = 'all', jobFilter = {main: 'all', side: 'open'}, openGoal = null, diaryDate = TODAY(), sheet = null, sheetFrom = null, openJob = null;
+let lastSheet = null, view = 'today', areaFilter = 'all', jobFilter = {main: 'all', side: 'open'}, openGoal = null, diaryDate = TODAY(), sheet = null, sheetFrom = null, openJob = null;
 const VIEWS = {today: ['☀︎', 'Today'], tracks: ['❀', 'Tracks'], routines: ['↻', 'Routines'], diary: ['✎', 'Diary']};
 const toolBtn = g => `<div class="btns">${g.tool ? `<button class="btn" data-act="sheet" data-id="${g.tool}">${TOOLS[g.tool]} ›</button>` : ''}${g.plan ? `<button class="btn ${g.tool ? 'ghost' : ''}" data-act="sheet" data-id="plan:${g.id}">Open the weekly plan ›</button>`
   : g.area === 'skills' || g.area === 'health' ? `<button class="btn ghost" data-act="addplan" data-id="${g.id}">+ Weekly plan</button>` : ''}</div>`;
@@ -412,7 +423,7 @@ function vToday() {
     <div class="btns"><button class="btn" data-act="step" data-id="${first.step.id}">Done ✓</button>${timerBtn('next', 10)}<button class="btn ghost" data-act="opengoal" data-id="${first.g.id}">See the track</button></div>
     <p class="muted" data-tmsg="next" style="color:inherit;margin:6px 0 0" aria-live="polite">${tm.key === 'next' ? 'Just this one thing. Stop when the timer ends if you want.' : ''}</p>`
     : `<p>All tracks done. Write in your diary 🌸</p>`}</div>
-  ${practices().length ? `<div class="card"><h3>Today's practice</h3>${practices().map(g => `<div class="prac">${planCard(g)}</div>`).join('')}</div>` : ''}
+  ${practices().length ? `<div class="card"><h3>Today's practice</h3>${practices().map(g => `<div class="prac">${planCard(g)}</div>`).join('')}${bodyToday()}</div>` : bodyToday() ? `<div class="card">${bodyToday()}</div>` : ''}
   <div class="card"><h3>Coming up</h3>
     ${checkins.map(([g, n]) => `<button class="row" data-act="jobopen" data-id="${g.tool}" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:10px 4px;min-height:48px;cursor:pointer;border-bottom:1px dashed var(--line)">
       <span class="grow">🔒 Personal check-in${nudges.length && g.tool === 'main' ? ' (follow-ups waiting)' : ''}</span><span class="muted">${when(due(n))} ›</span></button>`).join('')}
@@ -532,10 +543,10 @@ function vPlan(g) { // one skill plan: today, this week, log, progress, links, c
   const fs = [...(P.fields?.all || []), ...(P.fields?.[wday(t)] || [])];
   const hist = Object.entries(g.plan.log || {}).filter(([k, v]) => k <= t && (v.done || Object.keys(v).some(x => !['done', 'dareDay'].includes(x) && v[x]))).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12);
   const val = v => Object.entries(v).filter(([k, x]) => !['done', 'dareDay'].includes(k) && x).map(([k, x]) => `${esc(([...(P.fields?.all || []), ...Object.values(P.fields || {}).flat()].find(f => f[0] === k) || [k, k])[1])}: ${esc(x)}`).join(' · ');
-  return `<p class="muted">${esc(P.note)}</p>
+  return `<p class="muted">${esc(P.note)}</p>${g.plan.kind === 'gym' ? gymTop() : ''}
   <div class="card"><div class="muted">Goal${g.by ? ' · ' + when(g.by) : ''}</div><h3 style="margin:2px 0">${esc(g.title)}</h3>${g.measure ? `<div class="muted">Done when: ${esc(g.measure)}</div>` : ''}</div>
   <div class="card">${planCard(g, true)}${g.plan.on ? '' : `<div class="warnbox" style="background:color-mix(in srgb,var(--life) 40%,var(--card))">Not on Today yet. <button class="btn ghost" data-act="pon" data-id="${g.id}">Show on Today</button></div>`}</div>
-  ${fs.length ? `<div class="card"><h3>Log today</h3>${fs.map(([k, n]) => `<div class="field"><b>${esc(n)}</b><input type="text" data-f="plog" data-id="${g.id}|${k}" value="${esc(e[k])}"></div>`).join('')}<p class="muted">Saves as you type.</p></div>` : ''}
+  ${fs.length ? `<div class="card"><h3>Log today</h3>${fs.map(([k, n]) => `<div class="field"><b>${esc(n)}</b><input type="text" data-f="plog" data-id="${g.id}|${k}" value="${esc(e[k])}"></div>`).join('')}<p class="muted">Saves as you type.</p></div>` : ''}${g.plan.kind === 'english' ? fbCard(g) + summaryCard(g) : ''}
   <div class="card"><div class="row"><h3 class="grow">This week</h3><b>${wc} / ${target(g)}</b></div>${bar('pw-' + g.id, pct(wc, target(g)), col(g.area))}
     <div class="muted">${streak(g)} week${streak(g) === 1 ? '' : 's'} in a row with ${target(g)}+ days. A missed day doesn't break it; a missed week does.</div>
     ${DAYN.map((n, i) => { const d = addDays(wk, i), x = planTask(g, d); return `<div class="wk ${d === t ? 'now' : ''}"><b>${n}</b><span class="grow">${x ? `${esc(planDays(g)[i].d)}${x.min ? ` · ${x.min} min` : ''}` : '<span class="muted">Rest</span>'}</span>${planDone(g, d) ? '✓' : ''}</div>`; }).join('')}</div>
@@ -607,12 +618,13 @@ function render() {
   document.getElementById('nav').innerHTML = Object.entries(VIEWS).map(([k, [ic, n]]) => `<button class="${k === view ? 'on' : ''}" data-act="go" data-id="${k}"><b>${ic}</b>${n}</button>`).join('');
   document.getElementById('app').innerHTML = ({today: vToday, tracks: vTracks, routines: vRoutines, diary: vDiary, backup: vBackup}[view] || vToday)();
   const sh = document.getElementById('sheet'), body = sh.querySelector('.sbody'), top = body?.scrollTop || 0;
-  const pg = sheet?.startsWith('plan:') && S.goals.find(x => x.id === sheet.slice(5) && x.plan);
-  if (sheet?.startsWith('plan:') && !pg) sheet = null; // plan was removed
+  const pg = sheet?.startsWith('plan:') && S.goals.find(x => x.id === sheet.slice(5) && x.plan), gp = sheet?.startsWith('gym:') && GYM[sheet.slice(4)] && sheet.slice(4);
+  if (sheet?.startsWith('plan:') && !pg || sheet?.startsWith('gym:') && !gp) sheet = null; // plan was removed
   sh.hidden = !sheet; document.body.style.overflow = sheet ? 'hidden' : '';
-  sh.innerHTML = sheet ? `<div class="spanel" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shead"><h2 id="sh-t" class="grow">${pg ? esc(planOf(pg).icon + ' ' + planOf(pg).name) : sheet === 'kitchen' ? 'Kitchen' : BOARD[sheet].title}</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
-    <div class="sbody">${pg ? vPlan(pg) : sheet === 'kitchen' ? vKitchen() : vBoard(sheet)}</div></div>` : '';
-  if (sheet) sh.querySelector('.sbody').scrollTop = top; // keep place in the list after a tap
+  sh.innerHTML = sheet ? `<div class="spanel" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shead"><h2 id="sh-t" class="grow">${pg ? esc(planOf(pg).icon + ' ' + planOf(pg).name) : gp ? esc(GYM[gp].n) : sheet === 'kitchen' ? 'Kitchen' : BOARD[sheet].title}</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
+    <div class="sbody">${pg ? vPlan(pg) : gp ? vGym(gp) : sheet === 'kitchen' ? vKitchen() : vBoard(sheet)}</div></div>` : '';
+  if (sheet) sh.querySelector('.sbody').scrollTop = sheet === lastSheet ? top : 0; // keep place in the list after a tap; a new pop-up starts at the top
+  lastSheet = sheet;
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(el => { el.style.width = el.dataset.w + '%'; lastW[el.dataset.k] = el.dataset.w; })));
 }
 const findStep = id => { for (const g of S.goals) for (const s of g.stages) { const x = s.steps.find(x => x.id === id); if (x) return {g, s, x}; } };
@@ -675,6 +687,7 @@ document.addEventListener('click', e => {
     gotoday: () => { diaryDate = id; window.scrollTo(0, 0); },
     export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'})); a.download = `growth-journal-${TODAY()}.json`; a.click(); return true; },
     reset: () => { if (confirm('Clear everything? Download a backup first if you want to keep it.')) S = SEED(); },
+    ...xActs(id, el),
   };
   if (A[act] && !A[act]()) { save(); render(); }
 });
@@ -785,9 +798,26 @@ if (location.hash === '#selftest') {
   const wk0 = periodKey('w', TODAY()), lg = {};
   [-14, -7].forEach(o => [0, 2, 4].forEach(i => lg[addDays(wk0, o + i)] = {done: 1}));
   ok(streak({plan: {kind: 'gym', log: lg}}) === 2 && streak({plan: {kind: 'gym', log: {}}}) === 0, 'streak counts weeks that hit the target');
+  // v5: gym pack, body tracker, English feedback
+  ok(GYM_ORDER.length === 8 && GYM_ORDER.every(k => GYM[k] && GYM[k].v.length >= 3 && GYM_FOOD[GYM[k].food]), 'gym: 8 parts, 3+ videos each, food card');
+  ok(Object.values(GYM).every(P => P.v.every(v => (v[2].yt && /^[\w-]{11}$/.test(v[2].yt)) || /^https:\/\/www\.tiktok\.com\/@[\w.]+\/video\/\d+$/.test(v[2].tk || ''))), 'gym: YouTube ids + TikTok links well-formed');
+  ok(Object.values(GYM_FOOD).every(F => F.items.every(i => DISHES.some(d => d.id === i[2])) && /^[\w-]{11}$/.test(F.video[2])), 'gym food links to real Kitchen dishes');
+  ok(Math.abs(bmiOf(60, 160) - 23.44) < 0.01 && bmiCat(18.4) === 'underweight' && bmiCat(24.9) === 'healthy range' && bmiCat(25) === 'overweight' && bmiCat(30) === 'obese range', 'BMI + categories');
+  const S0 = S; S = {...S0, body: {h: 160, log: [{id: 'a', d: '2026-10-01', kg: 62}, {id: 'b', d: '2026-11-01', kg: 60}, {id: 'c', d: '2026-11-08', kg: 60.1}]}};
+  ok(bmiTrend() === '↘' && /BMI 23\.5/.test(bodyToday()) && /47\.4–63\.7 kg/.test(bodyCard()), 'body: trend over ~4 weeks, Today line, healthy range');
+  const eg = {plan: {kind: 'english', fb: [], log: {}}}, wk = '2026-11-30';
+  ok(/Not enough data/.test(weekSummary(eg, wk)), 'English summary: says when there is not enough data');
+  eg.plan.fb = [{d: '2026-11-30', type: 'speaking', kind: 'fix', area: 'Grammar', mine: 'I go there', better: 'I went there', tag: 'past tense'},
+    {d: '2026-12-04', type: 'speaking', kind: 'fix', area: 'Grammar', mine: 'She say', better: 'She said', tag: 'Past tense'},
+    {d: '2026-12-01', type: 'writing', kind: 'good', area: 'Coherence', mine: 'clear paragraphs'},
+    {d: '2026-12-02', type: 'reading', kind: 'fix', area: 'Scanned too fast', mine: 'Q3', better: 'missed "not"', tag: 'Scanned too fast'}];
+  const ws = weekSummary(eg, wk);
+  ok(/past tense \(2×\)/.test(ws) && /One fix for next week/.test(ws) && /Mon \(Part 2/.test(ws) && /clear paragraphs/.test(ws), 'English summary: repeats counted, one fix mapped to a day, strength example');
+  S = S0;
   console.log('selftest done');
 }
 render();
+museInit();
 </script>
 <script src="cv.js"></script>
 </body>

@@ -3,7 +3,8 @@
 // pasted once, restored from a backup, or copied in from the git-ignored notes/cv-master.js on the laptop.
 // Never put them in a pushed file. Master texts never change when you tailor; each job gets its own copy (S.docs[job]).
 const PAGE = 1123; // one A4 page at 96 dpi
-if (!S.cv && window.CV_MASTER_CV) { S.cv = {cv: window.CV_MASTER_CV, cl: window.CV_MASTER_CL || ''}; save(); }
+// a newer master file on the laptop (CV_MASTER_VER) replaces the old master once; tailored job copies (S.docs) stay
+if (window.CV_MASTER_CV && (!S.cv || (window.CV_MASTER_VER && S.cvVer !== window.CV_MASTER_VER))) { S.cv = {cv: window.CV_MASTER_CV, cl: window.CV_MASTER_CL || ''}; S.cvVer = window.CV_MASTER_VER; save(); }
 
 // which words make an experience line relevant to a job (by the job's own words)
 const KW = [[/youth|young|child|school|tutor|teach|OSHC|vacation care|IELTS|marking|invigilat/i, ['young', 'children', 'child', 'tutor', 'school', 'primary', 'student', 'wellbeing', 'group']],
@@ -22,20 +23,28 @@ const roleOf = j => j.job.split(/, | — | – /)[0].replace(/\s*\(.*?\)\s*/g, '
 const orgOf = j => { const p = j.job.split(/, | — | – /); return p.length > 1 ? p[p.length - 1].replace(/\s*\(.*?\)\s*/g, ' ').trim() : 'your team'; };
 
 function cvHTML(j, text) { // master text → tailored HTML: most relevant roles first (purple edge = fits this job)
+  // Works with both layouts: "- Role, Org, date: what I did" lines, or a role line followed by "- " bullets (resume v6).
   const w = cvWords(j), L = text.split('\n').map(x => x.trim().replace(/^[•*–]\s*/, '- ')).filter(Boolean);
-  let out = `<h2>${esc(L[0])}</h2>${L[1] ? `<p>${esc(L[1])}</p>` : ''}`, items = [];
-  const flush = () => { items.sort((a, b) => cvScore(b, w) - cvScore(a, w)); out += items.map((e, k) => { const s = e.slice(2), c = s.indexOf(':');
-    return `<p class="${k < 3 && cvScore(e, w) ? 'fit' : ''}">${c > 0 && c < 140 ? `<b>${esc(s.slice(0, c))}</b>${esc(s.slice(c))}` : esc(s)}</p>`; }).join(''); items = []; };
-  for (const l of L.slice(2)) {
-    if (l.startsWith('- ')) { items.push(l); continue; }
+  let out = `<h2>${esc(L[0])}</h2>${L[1] ? `<p>${esc(L[1])}</p>` : ''}`, blocks = [], sec = '';
+  const flush = () => { const sc = b => cvScore(b.join(' '), w);
+    blocks.sort((a, b) => sc(b) - sc(a)); // stable: equal scores keep the master order
+    out += blocks.map((b, k) => { const f = k < 3 && sc(b) ? 'fit' : ''; return b.map(l => { const bul = l.startsWith('- '), s = bul ? l.slice(2) : l, c = s.indexOf(':');
+      return `<p class="${f}">${!bul ? `<b>${esc(s)}</b>` : c > 0 && c < 140 ? `<b>${esc(s.slice(0, c))}</b>${esc(s.slice(c))}` : '• ' + esc(s)}</p>`; }).join(''); }).join('');
+    blocks = []; };
+  const skills = (h, b) => { const sk = b.replace(/\.$/, '').split(/\s*[;•]\s*/).map(x => x.trim()).filter(Boolean).sort((a, z) => cvScore(z, w) - cvScore(a, w));
+    out += `${h ? `<h3>${esc(h)}</h3>` : ''}<ul>${sk.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`; };
+  const rest = L.slice(2);
+  rest.forEach((l, i) => {
+    if (l.startsWith('- ')) { const last = blocks[blocks.length - 1]; if (last && !last[0].startsWith('- ') && !last.loose) last.push(l); else blocks.push(Object.assign([l], {loose: 1})); return; }
+    if (rest[i + 1]?.startsWith('- ') && !/^[A-Za-z &]+:?$/.test(l)) { blocks.push([l]); return; } // a role line with its bullets
     flush();
     const c = l.indexOf(':'), h = c > 0 && c < 40 ? l.slice(0, c) : '', b = h ? l.slice(c + 1).trim() : l;
-    if (/^key skills$/i.test(h)) { const sk = b.replace(/\.$/, '').split(';').map(x => x.trim()).filter(Boolean).sort((a, z) => cvScore(z, w) - cvScore(a, w));
-      out += `<h3>${esc(h)}</h3><ul>${sk.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`; continue; }
-    if (h) out += `<h3>${esc(h)}</h3>${b ? `<p>${esc(b)}</p>` : ''}`;
-    else if (l.length < 40 && !/[.,]$/.test(l)) out += `<h3>${esc(l)}</h3>`; // a heading line on its own, e.g. EXPERIENCE
+    if (/skills/i.test(h) && b) return skills(h, b);
+    if (/skills/i.test(sec) && /[;•]/.test(l) && !h) return skills('', l);
+    if (h) { sec = h; out += `<h3>${esc(h)}</h3>${b ? `<p>${esc(b)}</p>` : ''}`; }
+    else if (l.length < 40 && !/[.,]$/.test(l)) { sec = l; out += `<h3>${esc(l)}</h3>`; } // a heading line on its own, e.g. Experience
     else out += `<p>${esc(l)}</p>`;
-  }
+  });
   flush();
   return out;
 }
@@ -136,5 +145,8 @@ if (location.hash === '#selftest') {
   ok(/YWCA|Hiring Team/.test(l) && !/Life Without Barriers/.test(l) && (l.match(/class="rw"/g) || []).length === 2, 'letter swaps the old job and marks 2 old-job lines');
   ok(roleOf({job: 'Residential Youth Worker (casual), Life Without Barriers'}) === 'Residential Youth Worker' && orgOf({job: 'A, B'}) === 'B', 'role + org from the job name');
   ok(!S.cv || !document.documentElement.outerHTML.includes(S.cv.cv.split('\n')[1]), 'no private CV text in the page');
+  const v6 = cvHTML({job: 'Vacation care educator, Camp Australia'}, 'Sam Lee\nDarwin | 0400 000 000\nKey Skills\nFiling • Tutoring children • Data dashboards\nExperience\nClerk — Shop, Jan 2024 – Dec 2024\n- Filed papers.\nTutor — SAIL Program, Nov 2024 – Nov 2025\n- Helped primary-school children with homework.\nEducation\nBachelor of Psychology, Monash University');
+  ok(v6.indexOf('Tutor —') < v6.indexOf('Clerk —') && /class="fit"><b>Tutor —/.test(v6) && v6.indexOf('Helped') < v6.indexOf('Filed'), 'v6 layout: role + its bullets move up together');
+  ok(v6.indexOf('<li>Tutoring children') < v6.indexOf('<li>Filing') && /<h3>Education<\/h3>/.test(v6), 'v6 layout: skills list sorted, headings kept');
   console.log('cv selftest done');
 }

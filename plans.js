@@ -45,7 +45,7 @@ const PLANS = {
       {d: 'Full timed section', tasks: rot(SAT, ([s, m]) => ({t: `One full ${s} section under real test time (${m} min). No pausing. Mark it and write the band.`, min: m, url: LINKS.idp, link: 'IDP practice tests'}))},
       {d: 'Review + log', tasks: [{t: 'Review the week (20 min): log your band for each skill below, write your 3 repeat mistakes, pick next week\'s weakest skill.', min: 20, url: LINKS.bc, link: 'IELTS Ready'}]},
     ],
-    fields: {6: [['L', 'Listening band'], ['R', 'Reading band'], ['W', 'Writing band'], ['S', 'Speaking band'], ['note', '3 repeat mistakes']]}},
+    fields: {4: [['muse', 'Muse\'s feedback on today\'s Part 2 (paste it here)']], 6: [['L', 'Listening band'], ['R', 'Reading band'], ['W', 'Writing band'], ['S', 'Speaking band'], ['note', '3 repeat mistakes']]}},
 
   gym: {name: 'Home workouts', short: 'Workout', icon: '♡', target: 3, match: /home workout|workout|gym/i,
     note: 'Honest rule: you cannot burn belly fat from one spot (no "100 sit-ups" fix). It comes down with full-body strength + cardio + food + sleep, kept up for months. 3 sessions a week keeps the streak; 5 is the plan. No equipment.',
