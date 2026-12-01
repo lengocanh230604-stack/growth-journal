@@ -3,6 +3,9 @@
 A calm, pastel journal with real, measurable goals. Works offline, no account, nothing paid.
 
 ## Open it
+- **Online (phone or laptop): https://lengocanh230604-stack.github.io/growth-journal/** (add it to your phone's home screen: Share → Add to Home Screen).
+  The page text is public (repo github.com/lengocanh230604-stack/growth-journal), but your ticks, diary and job status stay only in the browser you use. Each device has its own data: use Backup → restore to move it.
+  To update the site after a change: `cd ~/growth-journal && git add -A && git commit -m update && git push` (live in about 1 minute).
 - Easiest: double-click `index.html` (opens in your browser).
 - Or run a tiny server: `python3 -m http.server 5196 --directory ~/growth-journal` and go to http://localhost:5196
   (Use the same way each time: data is saved per browser and per address.)
