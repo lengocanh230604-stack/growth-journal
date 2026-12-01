@@ -296,7 +296,9 @@ const toolBtn = g => g.tool ? `<button class="btn" data-act="sheet" data-id="${g
 function vToday() {
   const t = TODAY(), day = S.days[t] || {};
   const nexts = S.goals.filter(x => x.focus).map(nextStep).filter(Boolean).sort((a, b) => due(a).localeCompare(due(b)));
-  const first = nexts[0];
+  const isJob = n => n.g.area === 'main' || n.g.area === 'side'; // job hunting stays private on Today
+  const others = nexts.filter(n => !isJob(n)), first = others[0];
+  const checkins = S.goals.filter(g => g.focus && g.tool && g.tool !== 'kitchen').map(g => [g, nextStep(g)]).filter(([, n]) => n && daysTo(due(n)) <= 7).sort((a, b) => due(a[1]).localeCompare(due(b[1])));
   const daily = S.routines.filter(r => r.f === 'd'), dd = daily.filter(isDone).length;
   const applied = allJobs().filter(j => jst(j).s === 'Applied'), working = allJobs().filter(j => jst(j).s === 'Working');
   const nudges = applied.filter(j => -daysTo(jst(j).at) >= 7);
@@ -315,12 +317,12 @@ function vToday() {
     <div class="btns"><button class="btn" data-act="step" data-id="${first.step.id}">Done ✓</button><button class="btn ghost" data-act="timer" id="tmr">${tLeft ? fmtT() : 'Start 10 min'}</button><button class="btn ghost" data-act="opengoal" data-id="${first.g.id}">See the track</button></div>
     <p class="muted" id="tmsg" style="color:inherit;margin:6px 0 0" aria-live="polite">${tLeft ? 'Just this one thing. Stop when the timer ends if you want.' : ''}</p>`
     : `<p>All tracks done. Write in your diary 🌸</p>`}</div>
-  <div class="card"><h3>Coming up on my focus tracks</h3>
-    ${nexts.slice(1).map(n => `<div style="margin:6px 0"><div class="row"><span class="tag" style="--c:${col(n.g.area)}">${AREAS[n.g.area]?.[0] || ''}</span><span class="muted grow">${when(due(n))}</span></div>
-      ${tick('step', n.step.id, false, n.step.t, col(n.g.area))}</div>`).join('') || '<p class="muted">Nothing else waiting.</p>'}</div>
-  <div class="card"><h3>Jobs</h3><span class="muted">${applied.length} applied · ${working.length} working · ${fortnight()} / ${VISA_CAP} hrs this fortnight</span>
-    ${nudges.length ? `<div class="warnbox">Follow up: ${nudges.map(j => esc(j.job)).join(', ')}</div>` : ''}
-    <div class="btns"><button class="btn ghost" data-act="sheet" data-id="main">Main job board</button><button class="btn ghost" data-act="sheet" data-id="side">Side job board</button></div></div>
+  <div class="card"><h3>Coming up</h3>
+    ${checkins.map(([g, n]) => `<button class="row" data-act="jobopen" data-id="${g.tool}" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:10px 4px;min-height:48px;cursor:pointer;border-bottom:1px dashed var(--line)">
+      <span class="grow">🔒 Personal check-in${nudges.length && g.tool === 'main' ? ' (follow-ups waiting)' : ''}</span><span class="muted">${when(due(n))} ›</span></button>`).join('')}
+    ${others.slice(1).map(n => `<div style="margin:6px 0"><div class="row"><span class="tag" style="--c:${col(n.g.area)}">${AREAS[n.g.area]?.[0] || ''}</span><span class="muted grow">${when(due(n))}</span></div>
+      ${tick('step', n.step.id, false, n.step.t, col(n.g.area))}</div>`).join('')}
+    ${!checkins.length && others.length < 2 ? '<p class="muted">Nothing else waiting.</p>' : ''}</div>
   <div class="card"><div class="row wrap"><div class="grow"><h3>Kitchen</h3><span class="muted">${cookedMonth()} of ${S.cookGoal} different dishes this month</span>${bar('cook', pct(cookedMonth(), S.cookGoal), 'var(--cook)')}</div>
     <button class="btn ghost" data-act="sheet" data-id="kitchen">What can I cook?</button></div></div>
   <div class="card"><h3>Last 30 days</h3><div class="dots">${dots}</div><p class="cheer">${CHEERS[new Date().getDate() % CHEERS.length]}</p></div>`;
@@ -496,6 +498,7 @@ document.addEventListener('click', e => {
     go: () => { view = id; sheet = null; window.scrollTo(0, 0); },
     routine: () => { const r = S.routines.find(r => r.id === id), k = r.f + ':' + periodKey(r.f, TODAY()) + ':' + id; S.done[k] ? delete S.done[k] : S.done[k] = 1; },
     step: () => { const f = findStep(id); f.x.done = !f.x.done; },
+    jobopen: () => { view = 'tracks'; areaFilter = 'all'; openGoal = null; sheetFrom = null; sheet = id; window.scrollTo(0, 0); },
     opengoal: () => { view = 'tracks'; areaFilter = 'all'; openGoal = id; },
     mood: () => setDay(view === 'diary' ? diaryDate : TODAY(), {mood: +id}),
     filter: () => { areaFilter = id; },
