@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Growth Journal</title>
+<style>
+:root{
+  --bg:#fbf7f2;--card:#fffdfa;--ink:#3f3a48;--soft:#7d7688;--line:#ece4da;--accent:#b9a3e8;
+  --main:#d6c8f5;--side:#ffd6bd;--skills:#bfe8d4;--life:#f8e7a8;--cook:#f9cfd9;--study:#c3def6;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+[data-theme=dark]{--bg:#25222b;--card:#2f2b36;--ink:#efe9f4;--soft:#aaa2b5;--line:#413b4a;--accent:#9d88d6;
+  --main:#7d6fa6;--side:#b48366;--skills:#5e9a82;--life:#a99650;--cook:#a9707e;--study:#5f88ad}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);padding-bottom:84px}
+h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0 0 .4em}
+h1{font-size:1.6rem}h2{font-size:1.25rem}h3{font-size:1.05rem}
+a{color:inherit}
+header{display:flex;align-items:center;gap:4px;max-width:760px;margin:0 auto;padding:18px 18px 6px}
+header small{color:var(--soft);display:block;font-size:.85rem}
+main{max-width:760px;margin:0 auto;padding:6px 14px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--soft);padding:10px 0 14px;font:inherit;font-size:.74rem;min-height:60px;cursor:pointer;min-width:0}
+nav button b{display:block;font-size:1.2rem;font-weight:400}
+nav button.on{color:var(--ink);font-weight:600}
+@media(min-width:700px){nav{position:sticky;top:0;bottom:auto;max-width:760px;margin:0 auto;border:0;background:var(--bg)}
+  nav button{min-height:44px;font-size:.95rem}nav button b{display:inline;font-size:1rem;margin-right:4px}body{padding-bottom:30px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.next{background:#4b2e57;color:#fbf3ea;border:0}
+.next .btn{background:#fbf3ea;color:#3b2444}
+.next .btn.ghost{background:none;color:#fbf3ea;border:1.5px solid rgba(251,243,234,.75)}
+.next p{font-family:var(--serif);font-size:1.25rem;margin:.2em 0 .3em}
+.muted{color:var(--soft);font-size:.9rem}
+.tag{display:inline-block;font-size:.78rem;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--c,var(--accent)) 55%,var(--card));color:var(--ink);white-space:nowrap}
+.bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--c,var(--accent));transition:width .9s cubic-bezier(.3,1.3,.5,1)}
+.bar.warn i{background:#f2a7a7}
+.row{display:flex;align-items:center;gap:10px}
+.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+label.tick{display:flex;align-items:center;gap:12px;padding:9px 4px;min-height:48px;cursor:pointer;border-bottom:1px dashed var(--line)}
+label.tick:last-child{border-bottom:0}
+label.tick input{appearance:none;width:26px;height:26px;flex:none;border:2px solid var(--soft);border-radius:50%;display:grid;place-content:center;cursor:pointer;margin:0}
+label.tick input:checked{background:var(--c,var(--accent));border-color:var(--c,var(--accent))}
+label.tick input:checked::after{content:"✓";color:var(--ink);font-size:15px}
+label.tick input:checked+span{color:var(--soft);text-decoration:line-through}
+.x{border:0;background:none;color:var(--soft);font-size:1.2rem;min-width:40px;min-height:40px;cursor:pointer;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:14px;background:var(--accent);color:#2b2433;padding:11px 16px;font:inherit;font-weight:600;min-height:46px;cursor:pointer;text-decoration:none}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.next .btn.ghost{border-color:color-mix(in srgb,var(--ink) 25%,transparent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input[type=text],input[type=date],input[type=number],input[type=url],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
+input[type=number]{width:90px}
+textarea{resize:vertical;min-height:70px}
+textarea.diary{min-height:260px;font-family:var(--serif);font-size:1.08rem;line-height:1.7}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;white-space:nowrap;min-height:44px;font:inherit;color:var(--ink);cursor:pointer}
+.chip.on{background:var(--c,var(--accent));border-color:transparent;font-weight:600}
+.chip.small{min-height:40px;padding:6px 12px;font-size:.88rem}
+.moods{display:flex;gap:8px}
+.moods button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:14px;min-height:56px;font:inherit;font-size:.8rem;color:var(--ink);cursor:pointer}
+.moods button span{display:block;font-size:1.3rem}
+.moods button.on{background:var(--study);border-color:transparent}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dots i{width:16px;height:16px;border-radius:5px;background:var(--line)}
+details.stage{border-left:3px solid var(--c);padding-left:12px;margin:10px 0}
+details.stage summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-family:var(--serif);font-size:1.05rem;list-style:none}
+details.stage summary::-webkit-details-marker{display:none}
+details.stage summary::before{content:"▸";color:var(--soft)}
+details.stage[open] summary::before{content:"▾"}
+details.item{border-bottom:1px dashed var(--line)}
+details.item:last-child{border-bottom:0}
+details.item>summary{list-style:none;cursor:pointer;padding:10px 2px;min-height:52px;display:flex;align-items:center;gap:10px}
+details.item>summary::-webkit-details-marker{display:none}
+details.item .body{padding:0 2px 14px}
+.dish{font-family:var(--serif);font-size:1.08rem}
+ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
+.field{display:grid;gap:4px;margin:8px 0}.field b{font-size:.78rem;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
+.sprout{width:46px;height:46px;flex:none}
+.sprout .p{transition:transform .8s cubic-bezier(.3,1.4,.5,1),opacity .6s;transform-origin:23px 40px}
+.cheer{font-family:var(--serif);font-style:italic;color:var(--soft)}
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(40,34,48,.35);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+.spanel{background:var(--bg);width:100%;max-width:760px;height:92vh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 30px rgba(0,0,0,.15)}
+.shead{display:flex;align-items:center;padding:14px 14px 6px 18px;border-bottom:1px solid var(--line)}
+.shead h2{margin:0}
+.sbody{overflow-y:auto;padding:8px 14px 30px;flex:1}
+@media(min-width:700px){#sheet{align-items:center}.spanel{height:86vh;border-radius:22px}}
+.pin{border:0;background:none;font-size:1.3rem;min-width:44px;min-height:44px;cursor:pointer;color:var(--soft)}
+.pin.on{color:#e7a93b}
+.warnbox{background:color-mix(in srgb,#f2a7a7 30%,var(--card));border-radius:12px;padding:8px 12px;margin:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="grow"><h1>Growth Journal</h1><small id="today"></small></div>
+  <button class="x" data-act="go" data-id="backup" aria-label="Backup and settings">⇩</button>
+  <button class="x" id="theme" aria-label="Light or dark">☾</button>
+</header>
+<nav id="nav"></nav>
+<main id="app"></main>
+<div id="sheet" hidden></div>
+<script src="jobs.js"></script>
+<script src="kitchen.js"></script>
+<script src="mainjobs.js"></script>
+<script>
+// ---------- data ----------
+const KEY = 'growth-journal-v2', OLDKEY = 'growth-journal-v1';
+const AREAS = {main: ['Main job', '--main'], side: ['Side jobs', '--side'], skills: ['Skills', '--skills'], life: ['Life admin', '--life']};
+const MOODS = [['🌧', 'low'], ['☁️', 'meh'], ['⛅', 'okay'], ['🌤', 'good'], ['🌈', 'great']];
+const PROMPTS = ['What felt good today?', 'One small win today:', 'What did I learn today?', 'What drained me, what helped?', 'What am I thankful for?', 'What do I want tomorrow to feel like?', 'Something I did for future me:'];
+const CHEERS = ['Small real steps beat big plans.', 'You showed up. That is the hard part.', 'Slow growth is still growth.', 'One thing at a time.', 'Done is better than perfect.'];
+const JOB_STEPS = ['Applied', 'Interview', 'Working', 'Not for me'];
+const VISA_CAP = 48; // student visa: 48 hrs per fortnight while a study period is on (no cap in official breaks)
+const uid = () => Math.random().toString(36).slice(2, 9);
+const st = (t, by, steps) => ({id: uid(), t, by, steps: steps.map(s => ({id: uid(), t: s, done: false}))});
+const g = (area, title, measure, by, why, stages, tool) => ({id: uid(), area, title, measure, by, why, stages, ...(tool && {tool})});
+// tool = this track opens a board in a pop-up sheet (main / side job board, kitchen)
+const TOOLS = {main: 'Open the main job board', side: 'Open the side job board', kitchen: 'Open the kitchen'};
+const COOK_GOAL = () => g('skills', 'Cook 8 different Vietnamese dishes this month', '8 dishes ticked "I cooked this" in the kitchen (it counts itself).', '',
+  'Eat well after long work days, using what is already in the fridge.', [], 'kitchen');
+// Tracks: every goal is SMART (specific, measurable, real deadline); every step is one action you can finish in a sitting or a few days.
+// "edit me" = Muse did not know this part of Hoai's life yet; change it to the real one.
+const SEED_GOALS = () => [
+  g('main', 'Get a part-time youth worker job (12–20 hrs a week) in a better organisation', 'A signed contract for a youth-work role (a step up from disability support).', '2027-03-31',
+    'Youth work now leads to youth justice or child protection after the MSW (ends 30 Nov 2027).', [
+    st('Close placement well', '2026-12-07', ['Ask my field educator to be a referee; save their phone + email', 'Write 5 CV lines about Ruby Gaea (healthy relationships, gendered violence prevention)', 'Save 3 de-identified work examples to talk about in interviews']),
+    st('Papers ready', '2026-12-11', ['Lodge the AFP police check online ($57)', 'Put Ochre Card, police check and First Aid dates in one note', 'Update master CV: Ruby Gaea placement at the top']),
+    st('Apply to 4 youth roles', '2027-01-31', ['Send YWCA CASY House application (closes Sun 6 Dec)', 'Send Mother Teresa ISA application (closes 11 Dec)', 'Follow up the Banyan House EOI (sent 28 Nov) by phone or email', 'Find 2 more youth-work roles on Ethical Jobs or SEEK and apply']),
+    st('Interview ready', '2027-02-28', ['Write 3 STAR stories: de-escalation, a safety or risk moment, culturally responsive work', 'Say each story out loud in under 2 minutes (record on phone)', 'Write 3 questions to ask them (supervision, training, team)', 'Write a calm 2-line answer for "your visa ends 15 Mar 2027" (new visa plan + dates)'])], 'main'),
+  g('main', 'Map my road into youth justice or child protection', 'A 1-page plan with 3 entry roles, 2 target employers and my placement wish.', '2027-02-28',
+    'So the next placement and every job step point the same way.', [
+    st('Learn the field', '2027-01-15', ['Read 3 NT youth justice / child protection job ads; list what they ask for', 'Find 2 employers I would like (e.g. Territory Families, an NGO)', 'Ask 1 worker in youth justice or child protection for a 20-min chat']),
+    st('Next placement', '2027-02-28', ['Email CDU Field Education: when do Field Ed B preferences open?', 'Write my placement wish (complex cases: youth justice, child protection or AOD)']),
+    st('Write the plan', '2027-02-28', ['Fill in the 1-page plan and save it in my notes'])]),
+  g('life', 'Keep my student visa and OSHC valid past 15 Mar 2027', 'New student visa lodged, and OSHC that covers the new visa dates, before 15 Mar 2027.', '2027-03-01',
+    'Visa and OSHC both end 15 Mar 2027; the course runs to 30 Nov 2027.', [
+    st('Find out the rules', '2026-12-12', ['Ask CDU International: must I lodge the new visa from outside Australia? (rule since 2 Oct 2026)', 'Ask CDU for a new CoE that covers to 30 Nov 2027', 'Read the Home Affairs subclass 500 page; write my document list']),
+    st('Get documents', '2027-01-31', ['Download a bank statement for proof of funds', 'Check the new OSHC policy from 16 Mar 2027 covers the new visa dates', 'Put passport, CoE, IELTS result and OSHC in one folder']),
+    st('Lodge', '2027-02-28', ['Ask CDU: can I lodge from Vietnam during the 6 Jan trip? Then lodge', 'Save the lodgement receipt (TRN) in the folder'])]),
+  g('side', 'Earn side money now: 1 casual job + 2 sign-up gigs', 'First paid shift in 1 casual job, and 2 gig platforms set up. Under 48 hrs a fortnight in term.', '2027-01-31',
+    'Money now, without hurting study or the main job path.', [
+    st('This week', '2026-12-06', ['Apply for CDU Simulated Participant (link in the CDU email from 30 Nov)', 'Email ielts.perth@idp.com to join the IELTS invigilator pool (SEEK ad expired)', 'Apply for CDU Psychology Casual Marking on CDU Careers']),
+    st('Before school holidays', '2026-12-13', ['Apply to a vacation care educator role (Camp Australia or Raw Talent)', 'Sign up to Prolific and finish 1 study', 'Register with 1 mystery-shopping agency']),
+    st('Keep it going', '2027-01-31', ['Log my hours in Side jobs every Monday for 4 weeks', 'Check which job pays best per hour and drop the worst one'])], 'side'),
+  g('skills', 'IELTS: from 6.5 to band 8 in a full timed mock', 'One full mock (all 4 parts, timed, marked strictly) at 8.0 overall.', '2027-03-31',
+    'Goal 8–8.5. Practice on 24 Nov was about 7 (Part 3 = 8). Fix: linking words, word range, fewer pauses.', [
+    st('Find my weakest part', '2026-12-13', ['Do 1 free full practice test under time (IELTS.org or British Council)', 'Write my band for each part in the diary: L, R, W, S']),
+    st('Speaking: fewer pauses', '2026-12-31', ['Learn 15 linking phrases; use 3 in every answer', 'Record 6 Part 2 answers (2 min each); count the long pauses', 'Re-record the 2 worst ones']),
+    st('Writing to band 8', '2027-01-31', ['Write 6 Task 2 essays in 40 min each (2 a week)', 'Check each against the band 8 descriptors; list my 3 repeat mistakes', 'Collect 40 topic words with collocations (health, education, society)']),
+    st('Test again', '2027-03-31', ['Full timed mock #2', 'Compare with mock #1 and pick next month\'s focus'])]),
+  g('skills', 'Swim 25 m freestyle without stopping (edit me: tick what you can already do)', 'One full length of a 25 m pool, no standing, no noodle.', '2027-03-31',
+    'Darwin is all water and heat. Be safe and relaxed in a pool. 2 pool visits a week; stage 1 before the 6 Jan trip.', [
+    st('Feel safe in water', '2027-01-05', ['Go to a public pool with lifeguards (Parap, Casuarina or Nightcliff), shallow end', 'Walk across the shallow end and back', 'Blow bubbles with face in, 10 times', 'Face in, hold breath 5 seconds']),
+    st('Float (noodle first)', '2027-01-10', ['Back float with a pool noodle under the arms, 20 s', 'Front float holding the noodle, 10 s', 'Stand up from a float on my own, 3 times', 'Back float without the noodle, 5 s']),
+    st('Kick and glide', '2027-01-31', ['Kick 10 m holding a noodle or kickboard', 'Push off the wall and glide 3 m', 'Kick 10 m on my back']),
+    st('Arms and breathing', '2027-02-28', ['Freestyle arms standing in the water, 20 strokes', 'Kickboard + breathe to the side, 10 m', 'Swim 5 m freestyle']),
+    st('Swim', '2027-03-31', ['Swim 10 m freestyle', 'Swim 25 m with 1–2 rests', 'Swim 25 m without stopping'])]),
+  g('skills', 'Ice skating: one full lap without the wall', 'One full lap of the Darwin rink with hands off the wall.', '2027-02-28',
+    'Fun and new. Darwin Ice Skating Centre is in Eaton, near the airport. Session 1 before the 6 Jan trip.', [
+    st('Plan it', '2026-12-20', ['Check public session times + price on darwiniceskating.com.au', 'Pick a session and put it in the calendar', 'Pack long thin socks, long pants and gloves']),
+    st('Session 1', '2027-01-05', ['Laces tight at the ankle; walk on the rubber mats first', 'Practise falling and getting up 3 times (hands on knees, one foot then the other)', 'March 10 steps along the wall, let go for 3 steps', 'One full lap holding the wall']),
+    st('Sessions 2–3', '2027-02-28', ['Glide on two feet for 3 m', 'Snowplough stop (heels push out) 3 times', 'Half a lap without the wall', 'One full lap without the wall'])]),
+  COOK_GOAL(),
+  g('life', 'Monthly budget + save every fortnight (edit me: amount)', 'A written budget, and the same amount saved 4 fortnights in a row.', '2027-02-28',
+    'Less money stress before the 6 Jan trip and the new visa.', [
+    st('Know my numbers', '2026-12-15', ['Write last month: income, rent, food, phone, transport', 'Pick a savings amount per fortnight that is realistic']),
+    st('Keep it going', '2027-02-28', ['Set an automatic transfer on payday', 'Check it on the monthly bank check (Routines)'])]),
+];
+// Routines: real chores and checks. Skincare + water are daily habits. "edit me" = change to the real one.
+const SEED_ROUTINES = () => [
+  ['d', 'Morning skin: cleanser → moisturiser → SPF 50+ (edit me: my products)'],
+  ['d', 'Fill my water bottle in the morning and finish it by dinner'],
+  ['d', 'Night skin: wash off sunscreen → moisturiser (edit me)'],
+  ['d', 'Kitchen reset: dishes done, bench wiped (10 min)'],
+  ['w', 'Monday 20-min job check: SEEK, Ethical Jobs, CDU Careers + log side-job hours'],
+  ['w', 'Wash bed sheets + pillowcases (edit me: my day)'],
+  ['w', 'Laundry: clothes + towels'],
+  ['w', 'Pick 3 dinners in Kitchen, then shop for them'],
+  ['w', 'Clean bathroom: sink, toilet, shower (20 min)'],
+  ['w', 'Bins out on bin night (edit me: my night)'],
+  ['w', 'Plan next week: deadlines + shifts into the calendar'],
+  ['m', 'Rent paid (edit me: due date)'],
+  ['m', 'Phone bill + bank check: what came in, what went out'],
+  ['m', 'Write down all side-job income for tax'],
+  ['m', 'Check work hours stayed under 48 a fortnight in term'],
+  ['m', 'Check visa + OSHC dates (both end 15 Mar 2027)'],
+  ['m', 'Clean the fridge, throw out old food'],
+  ['m', 'Download a Growth Journal backup'],
+].map(([f, t]) => ({id: uid(), f, t}));
+const MAX_FOCUS = 3;
+function ensureFocus(s) { // first time: focus = main job, visa/OSHC, side jobs; the rest parked
+  if (s.goals.some(x => 'focus' in x)) return s;
+  const pick = [s.goals.find(x => x.tool === 'main'), s.goals.find(x => x.area === 'life'), s.goals.find(x => x.tool === 'side')];
+  s.goals.forEach(x => x.focus = pick.includes(x));
+  return s;
+}
+const SEED = () => ensureFocus({v: 3, theme: 'light', goals: SEED_GOALS(), routines: SEED_ROUTINES(), done: {}, days: {}, myJobs: [], hours: {}, cooked: [], cookGoal: 8,
+  jobs: {'Banyan House (AOD rehab), EOI': {s: 'Applied', at: '2026-11-28'}}});
+
+// v1 → v3: keep diary pages, moods and theme; v1 tracks/habits were the unrealistic examples, so they are replaced.
+// v2 → v3: keep everything; link the job tracks to their boards and add the cooking track.
+function fromAny(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.goals)) return null;
+  if (d.v === 3) return ensureFocus({...SEED(), ...d});
+  if (d.v !== 2) return {...SEED(), theme: d.theme || 'light', days: d.days || {}};
+  const s = {...SEED(), ...d, v: 3, goals: d.goals.map(x => ({...x}))};
+  for (const t of ['main', 'side']) { const x = s.goals.find(x => x.area === t); if (x) x.tool = t; }
+  s.goals.push(COOK_GOAL());
+  return ensureFocus(s);
+}
+let S;
+try { S = fromAny(JSON.parse(localStorage.getItem(KEY))) || fromAny(JSON.parse(localStorage.getItem(OLDKEY))) || SEED(); } catch { S = SEED(); }
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+// ---------- dates ----------
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const TODAY = () => iso(new Date());
+function periodKey(f, dateStr) {
+  const d = new Date(dateStr + 'T12:00');
+  if (f === 'd') return dateStr;
+  if (f === 'm') return dateStr.slice(0, 7);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // Monday of this week
+  return iso(d);
+}
+const addDays = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return iso(d); };
+const daysTo = s => Math.round((new Date(s + 'T12:00') - new Date(TODAY() + 'T12:00')) / 864e5);
+const nice = s => s ? new Date(s + 'T12:00').toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) : '';
+const when = s => { if (!s || s.startsWith('9999')) return ''; const n = daysTo(s); return n < 0 ? `was due ${nice(s)}` : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `by ${nice(s)} · ${n} days`; };
+const isDone = r => !!S.done[r.f + ':' + periodKey(r.f, TODAY()) + ':' + r.id];
+
+// ---------- helpers ----------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const col = a => `var(${(AREAS[a] || AREAS.skills)[1]})`;
+const steps = g => g.stages.flatMap(s => s.steps);
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const goalPct = g => { if (g.tool === 'kitchen') return Math.min(100, pct(cookedMonth(), S.cookGoal)); const s = steps(g); return pct(s.filter(x => x.done).length, s.length); };
+const nextText = g => g.tool === 'kitchen' ? `${cookedMonth()} of ${S.cookGoal} this month. Pick tonight's dinner.` : nextStep(g)?.step.t || 'all done 🌸';
+const nextStep = g => { for (const s of g.stages) for (const x of s.steps) if (!x.done) return {g, stage: s, step: x}; };
+const due = n => n.stage.by || n.g.by || '9999-12-31';
+const lastW = {};
+const bar = (k, w, c, warn) => `<div class="bar ${warn ? 'warn' : ''}"><i data-k="${k}" data-w="${Math.min(100, w)}" style="width:${lastW[k] ?? 0}%;--c:${c || 'var(--accent)'}"></i></div>`;
+function sprout(p) { // little plant that grows with progress
+  const s = n => p >= n ? 'scale(1)' : 'scale(0)';
+  return `<svg class="sprout" viewBox="0 0 46 46" aria-hidden="true">
+    <ellipse cx="23" cy="41" rx="14" ry="4" fill="var(--line)"/>
+    <path class="p" style="transform:${p > 0 ? 'scaleY(1)' : 'scaleY(.25)'}" d="M23 40 V18" stroke="#8cc7a1" stroke-width="3" stroke-linecap="round"/>
+    <path class="p" style="transform:${s(15)}" d="M23 30 C14 30 12 24 12 22 C18 22 23 25 23 30Z" fill="#a8dcb8"/>
+    <path class="p" style="transform:${s(40)}" d="M23 25 C32 25 34 19 34 17 C28 17 23 20 23 25Z" fill="#a8dcb8"/>
+    <g class="p" style="transform:${s(75)}"><circle cx="23" cy="15" r="6" fill="#f6b9c9"/><circle cx="23" cy="15" r="2.5" fill="#f8e7a8"/></g>
+  </svg>`;
+}
+const tick = (act, id, done, text, c, extra = '') => `<label class="tick" style="--c:${c || 'var(--accent)'}"><input type="checkbox" data-act="${act}" data-id="${id}" ${done ? 'checked' : ''}><span class="grow">${esc(text)}</span>${extra}</label>`;
+const ext = (href, text, cls = 'btn ghost') => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${text}</a>`;
+
+// ---------- side jobs ----------
+const boardJobs = b => (b === 'main' ? MAIN_JOBS : JOBS).concat(S.myJobs.filter(j => (j.board || 'side') === b));
+const allJobs = () => boardJobs('main').concat(boardJobs('side'));
+const BOARD = {
+  main: {title: 'Main job board', next: 'Next role to try', color: 'var(--main)',
+    filters: {all: 'All', sw: 'Social work path', stretch: 'Stretch me', transfer: 'Transferable', cv: 'Good on CV', mine: 'My jobs'},
+    first: 'all', note: 'Roles that build the social work career, train a weak spot, or look strong on a CV. Checked 1 Dec 2026: ads change, check the link first.'},
+  side: {title: 'Side job board', next: 'Next job to try', color: 'var(--side)',
+    filters: {open: 'Open now', check: 'Check regularly', mine: 'My jobs', no: 'Not eligible', all: 'All'},
+    first: 'open', note: 'Job list from the side-jobs tracker (checked 30 Nov 2026). Ads change: check the link before you apply.'},
+};
+const jst = j => S.jobs[j.job] || {};
+const jkind = j => /NOT ELIGIBLE/.test(j.status) ? 'no' : /OPEN/.test(j.status) ? 'open' : /CHECK/.test(j.status) ? 'check' : 'mine';
+function followUp(j) { // nudge after 7 days with no answer, suggest moving on after 21
+  const s = jst(j); if (s.s !== 'Applied' || !s.at) return '';
+  const n = -daysTo(s.at); return n >= 21 ? 'No answer in 3 weeks: move on?' : n >= 7 ? 'Follow up now (1 week)' : `Follow up on ${nice(addDays(s.at, 7))}`;
+}
+const weekHrs = wk => Object.values(S.hours[wk] || {}).reduce((a, b) => a + (+b || 0), 0);
+const fortnight = () => { const wk = periodKey('w', TODAY()); return weekHrs(wk) + weekHrs(addDays(wk, -7)); };
+const nextJob = b => boardJobs(b).find(j => jkind(j) === 'open' && /^High/.test(j.priority) && !jst(j).s) || boardJobs(b).find(j => jkind(j) !== 'no' && !jst(j).s);
+const inFilter = (j, f) => f === 'all' || (f === 'mine' ? jst(j).s || j.mine : j.tags ? j.tags.includes(f) : jkind(j) === f);
+
+// ---------- kitchen ----------
+let selFoods = new Set(), selKinds = new Set(), openDish = null;
+function dishFits(d, foods = selFoods, kinds = selKinds) {
+  const mine = d.uses.filter(u => foods.has(u)); if (!mine.length) return false;
+  return mine.every(u => { const ks = [...kinds].filter(k => FOODS[u][1].includes(k)); return !ks.length || ks.some(k => (d.kinds || []).includes(k)); });
+}
+const cookedMonth = () => new Set(S.cooked.filter(c => c.d.slice(0, 7) === TODAY().slice(0, 7)).map(c => c.id)).size;
+
+// ---------- views ----------
+// Toolbar = only the 4 places. Boards (main jobs, side jobs, kitchen) belong to their track and open as a sheet.
+let view = 'today', areaFilter = 'all', jobFilter = {main: 'all', side: 'open'}, openGoal = null, diaryDate = TODAY(), sheet = null, sheetFrom = null, openJob = null;
+const VIEWS = {today: ['☀︎', 'Today'], tracks: ['❀', 'Tracks'], routines: ['↻', 'Routines'], diary: ['✎', 'Diary']};
+const toolBtn = g => g.tool ? `<button class="btn" data-act="sheet" data-id="${g.tool}" style="margin-top:8px">${TOOLS[g.tool]} ›</button>` : '';
+
+function vToday() {
+  const t = TODAY(), day = S.days[t] || {};
+  const nexts = S.goals.filter(x => x.focus).map(nextStep).filter(Boolean).sort((a, b) => due(a).localeCompare(due(b)));
+  const first = nexts[0];
+  const daily = S.routines.filter(r => r.f === 'd'), dd = daily.filter(isDone).length;
+  const applied = allJobs().filter(j => jst(j).s === 'Applied'), working = allJobs().filter(j => jst(j).s === 'Working');
+  const nudges = applied.filter(j => -daysTo(jst(j).at) >= 7);
+  const dots = [...Array(30)].map((_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - 29 + i); const k = iso(d);
+    const n = daily.filter(r => S.done['d:' + k + ':' + r.id]).length + (S.days[k]?.text ? 1 : 0);
+    return `<i title="${k}" style="background:${n ? `color-mix(in srgb,var(--skills) ${30 + Math.min(1, n / 4) * 70}%,var(--line))` : 'var(--line)'}"></i>`;
+  }).join('');
+  return `
+  <div class="card next"><span class="muted" style="color:inherit">Your next step${first ? ' · ' + esc(AREAS[first.g.area]?.[0] || '') : ''}</span>
+    ${first ? `<p>${esc(first.step.t)}</p><div class="muted" style="color:inherit">${esc(first.stage.t)} · ${when(due(first))}</div>
+    <div class="btns"><button class="btn" data-act="step" data-id="${first.step.id}">Done ✓</button><button class="btn ghost" data-act="timer" id="tmr">${tLeft ? fmtT() : 'Start 10 min'}</button><button class="btn ghost" data-act="opengoal" data-id="${first.g.id}">See the track</button></div>
+    <p class="muted" id="tmsg" style="color:inherit;margin:6px 0 0" aria-live="polite">${tLeft ? 'Just this one thing. Stop when the timer ends if you want.' : ''}</p>`
+    : `<p>All tracks done. Write in your diary 🌸</p>`}</div>
+  <div class="card"><h3>How do you feel?</h3><div class="moods">${MOODS.map((m, i) => `<button data-act="mood" data-id="${i}" class="${day.mood === i ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join('')}</div></div>
+  <div class="card"><div class="row"><h3 class="grow">Today's routine</h3><span class="muted">${dd}/${daily.length}</span></div>
+    ${bar('daily', pct(dd, daily.length), 'var(--skills)')}
+    ${daily.map(r => tick('routine', r.id, isDone(r), r.t, 'var(--skills)')).join('')}</div>
+  <div class="card"><h3>Coming up on my focus tracks</h3>
+    ${nexts.slice(1).map(n => `<div style="margin:6px 0"><div class="row"><span class="tag" style="--c:${col(n.g.area)}">${AREAS[n.g.area]?.[0] || ''}</span><span class="muted grow">${when(due(n))}</span></div>
+      ${tick('step', n.step.id, false, n.step.t, col(n.g.area))}</div>`).join('') || '<p class="muted">Nothing else waiting.</p>'}</div>
+  <div class="card"><h3>Jobs</h3><span class="muted">${applied.length} applied · ${working.length} working · ${fortnight()} / ${VISA_CAP} hrs this fortnight</span>
+    ${nudges.length ? `<div class="warnbox">Follow up: ${nudges.map(j => esc(j.job)).join(', ')}</div>` : ''}
+    <div class="btns"><button class="btn ghost" data-act="sheet" data-id="main">Main job board</button><button class="btn ghost" data-act="sheet" data-id="side">Side job board</button></div></div>
+  <div class="card"><div class="row wrap"><div class="grow"><h3>Kitchen</h3><span class="muted">${cookedMonth()} of ${S.cookGoal} different dishes this month</span>${bar('cook', pct(cookedMonth(), S.cookGoal), 'var(--cook)')}</div>
+    <button class="btn ghost" data-act="sheet" data-id="kitchen">What can I cook?</button></div></div>
+  <div class="card"><h3>Last 30 days</h3><div class="dots">${dots}</div><p class="cheer">${CHEERS[new Date().getDate() % CHEERS.length]}</p></div>`;
+}
+
+function vTracks() {
+  const chips = ['all', ...Object.keys(AREAS)].map(a => `<button class="chip ${areaFilter === a ? 'on' : ''}" style="--c:${a === 'all' ? 'var(--accent)' : col(a)}" data-act="filter" data-id="${a}">${a === 'all' ? 'All' : AREAS[a][0]}</button>`).join('');
+  const all = S.goals.filter(g => areaFilter === 'all' || g.area === areaFilter), parked = all.filter(g => !g.focus && g.id !== openGoal);
+  const list = all.filter(g => g.focus || g.id === openGoal);
+  return `<div class="chips scroll">${chips}</div>
+  <p class="muted">Focus on ${MAX_FOCUS} tracks at most. The rest wait below until you pick them.</p>
+  ${list.map(g => g.id === openGoal ? goalFull(g) : `<div class="card" style="cursor:pointer" data-act="open" data-id="${g.id}">
+    <div class="row">${sprout(goalPct(g))}<div class="grow"><span class="tag" style="--c:${col(g.area)}">${AREAS[g.area]?.[0] || ''}</span><h3 style="margin-top:4px">${esc(g.title)}</h3></div><span class="muted">${goalPct(g)}%</span></div>
+    ${bar('g-' + g.id, goalPct(g), col(g.area))}
+    ${g.measure ? `<div class="muted">Done when: ${esc(g.measure)}</div>` : ''}
+    <div class="muted">Next: <b>${esc(nextText(g))}</b>${g.by ? ' · ' + when(g.by) : ''}</div>${toolBtn(g)}</div>`).join('')}
+  ${parked.length ? `<details class="card"><summary class="row" style="cursor:pointer;min-height:44px;list-style:none"><h3 class="grow" style="margin:0">Parked for later (${parked.length})</h3><span class="muted">tap to see</span></summary>
+    ${parked.map(g => `<div class="row" style="padding:8px 0;border-top:1px dashed var(--line)"><span class="tag" style="--c:${col(g.area)}">${AREAS[g.area]?.[0] || ''}</span><span class="grow">${esc(g.title)}</span><button class="btn ghost" data-act="focus" data-id="${g.id}">Focus</button></div>`).join('')}</details>` : ''}
+  <button class="btn" data-act="addgoal" style="width:100%;margin:8px 0">+ New track</button>`;
+}
+
+function goalFull(g) {
+  const c = col(g.area), n = nextStep(g);
+  return `<div class="card" style="border-color:${c};border-width:2px">
+  <div class="row">${sprout(goalPct(g))}<textarea data-f="title" data-id="${g.id}" rows="2" aria-label="Goal" style="font-family:var(--serif);font-size:1.1rem;min-height:56px">${esc(g.title)}</textarea><button class="x" data-act="close" aria-label="Close">✕</button></div>
+  ${bar('g-' + g.id, goalPct(g), c)}${toolBtn(g)}
+  <div class="field"><b>Area</b><select data-f="area" data-id="${g.id}">${Object.keys(AREAS).map(a => `<option value="${a}" ${a === g.area ? 'selected' : ''}>${AREAS[a][0]}</option>`).join('')}</select></div>
+  <div class="field"><b>Done when (how I measure it)</b><input type="text" data-f="measure" data-id="${g.id}" value="${esc(g.measure)}" placeholder="e.g. 25 m without stopping"></div>
+  <div class="field"><b>Deadline</b><input type="date" data-f="by" data-id="${g.id}" value="${esc(g.by)}"></div>
+  <div class="field"><b>Why it matters</b><input type="text" data-f="why" data-id="${g.id}" value="${esc(g.why)}"></div>
+  <h3 style="margin-top:14px">Stages</h3>
+  ${g.stages.map((s, i) => { const d = s.steps.filter(x => x.done).length; return `<details class="stage" style="--c:${c}" ${s === n?.stage || !n && i === 0 ? 'open' : ''}>
+    <summary><span class="grow">${i + 1}. ${esc(s.t)}</span><span class="muted">${d}/${s.steps.length}</span><button class="x" data-act="delstage" data-id="${s.id}" aria-label="Delete stage">✕</button></summary>
+    <div class="row muted">Finish by <input type="date" data-f="sby" data-id="${s.id}" value="${esc(s.by)}" style="width:auto"></div>
+    ${s.steps.map(x => tick('step', x.id, x.done, x.t, c, `<button class="x" data-act="delstep" data-id="${x.id}" aria-label="Delete step">✕</button>`)).join('')}
+    <input type="text" placeholder="+ add a step (one action, done in a sitting or a few days)" data-enter="addstep" data-id="${s.id}"></details>`; }).join('')}
+  <input type="text" placeholder="+ add a stage" data-enter="addstage" data-id="${g.id}" style="margin-top:10px">
+  <p class="muted">Good goal = specific, measurable, done in weeks. Good step = one real action, not tiny, not vague.</p>
+  <div class="btns"><button class="btn ghost" data-act="focus" data-id="${g.id}">${g.focus ? 'Park for later' : 'Focus on this'}</button><button class="btn ghost" data-act="delgoal" data-id="${g.id}">Delete this track</button></div></div>`;
+}
+
+function vBoard(b) {
+  const B = BOARD[b], J = boardJobs(b), nj = nextJob(b), wk = periodKey('w', TODAY()), fn = fortnight(), f = jobFilter[b];
+  const list = J.filter(j => inFilter(j, f));
+  const working = allJobs().filter(j => jst(j).s === 'Working');
+  const TAGN = {sw: 'Social work path', stretch: 'Stretch', transfer: 'Transferable', cv: 'CV'};
+  return `<p class="muted">${B.note}</p>
+  ${nj ? `<div class="card next"><span class="muted" style="color:inherit">${B.next}</span><p>${esc(nj.job)}</p>
+    <div class="muted" style="color:inherit">${esc(nj.pay)}</div>
+    <div class="btns">${nj.url ? ext(nj.url, nj.urlKind === 'search' ? 'Search for it' : 'Open the apply page', 'btn') : ''}<button class="btn ${nj.url ? 'ghost' : ''}" data-act="jobset" data-id="${esc(nj.job)}" data-s="Applied">I applied ✓</button></div>
+    ${nj.how ? `<p class="muted" style="color:inherit">${esc(nj.how)}</p>` : ''}</div>` : ''}
+  <div class="card"><div class="row"><h3 class="grow">Hours this fortnight (all jobs)</h3><b>${fn} / ${VISA_CAP}</b></div>
+    ${bar('hrs', pct(fn, VISA_CAP), 'var(--side)', fn > VISA_CAP)}
+    ${fn > VISA_CAP ? '<div class="warnbox">Over 48 hours this fortnight. That is only OK during official uni breaks.</div>' : ''}
+    ${working.length ? working.map(j => `<div class="row" style="margin:6px 0"><span class="grow">${esc(j.job)}</span><input type="number" min="0" max="80" step="0.5" aria-label="Hours this week at ${esc(j.job)}" data-f="hrs" data-id="${esc(j.job)}" value="${esc(S.hours[wk]?.[j.job] ?? '')}" placeholder="hrs"></div>`).join('') + '<p class="muted">Hours this week, per job. Last week counts too.</p>'
+      : '<p class="muted">Mark a job "Working" to log its hours here.</p>'}</div>
+  <div class="chips scroll">${Object.entries(B.filters).map(([k, n]) => `<button class="chip ${f === k ? 'on' : ''}" style="--c:${B.color}" data-act="jobfilter" data-id="${b}:${k}">${n}</button>`).join('')}</div>
+  <div class="card">${list.map(j => { const s = jst(j), fu = followUp(j); return `<details class="item" data-job="${esc(j.job)}" ${openJob === j.job ? 'open' : ''}><summary><div class="grow"><b>${esc(j.job)}</b><div class="muted">${esc(j.pay.length > 70 ? j.pay.slice(0, 70) + '…' : j.pay)}</div>
+      ${j.tags ? `<div class="chips" style="padding:2px 0">${j.tags.map(t => `<span class="tag" style="--c:${t === 'stretch' ? 'var(--cook)' : B.color}">${TAGN[t]}</span>`).join('')}</div>` : ''}${fu ? `<div class="tag" style="--c:#f2a7a7">${fu}</div>` : ''}</div>${s.s ? `<span class="tag" style="--c:var(--side)">${s.s}</span>` : ''}</summary>
+    <div class="body">
+      ${j.place ? `<div class="muted">📍 ${esc(j.place)} · ${esc(j.status)}${j.priority ? ' · ' + esc(j.priority.split(' — ')[0]) : ''}</div>` : ''}
+      ${j.stretch ? `<p><b>Trains:</b> ${esc(j.stretch)}</p>` : ''}
+      ${j.needs ? `<p><b>Needs:</b> ${esc(j.needs)}</p>` : ''}${j.notes ? `<p>${esc(j.notes)}</p>` : ''}${j.how ? `<p><b>How:</b> ${esc(j.how)}</p>` : ''}${j.check ? `<p class="muted"><b>When to check:</b> ${esc(j.check)}</p>` : ''}
+      ${j.url ? ext(j.url, j.urlKind === 'guide' ? 'Open the guide' : j.urlKind === 'pd' ? 'Open the job description' : j.urlKind === 'search' ? 'Search for it' : 'Open the apply page', 'btn') : ''}
+      <div class="chips" style="margin-top:8px">${JOB_STEPS.map(x => `<button class="chip small ${s.s === x ? 'on' : ''}" style="--c:var(--side)" data-act="jobset" data-id="${esc(j.job)}" data-s="${x}">${x}</button>`).join('')}</div>
+      ${s.at ? `<p class="muted">${esc(s.s)} on ${nice(s.at)}</p>` : ''}
+      ${j.mine ? `<button class="btn ghost" data-act="deljob" data-id="${esc(j.job)}">Remove this job</button>` : ''}
+    </div></details>`; }).join('') || '<p class="muted">Nothing here yet.</p>'}</div>
+  <div class="card"><h3>Add a job I found</h3>
+    <input type="text" id="nj-t" placeholder="Job title" style="margin:4px 0"><input type="text" id="nj-p" placeholder="Pay (e.g. $34/hr)" style="margin:4px 0"><input type="url" id="nj-u" placeholder="Link to the ad" style="margin:4px 0">
+    <button class="btn" data-act="addjob" data-id="${b}">Add</button></div>`;
+}
+
+let cuisine = 'taste';
+const cuisineOf = d => d.cuisine || 'Vietnamese';
+const dishQ = d => d.cuisine ? d.vi + ' recipe' : 'cách làm ' + d.vi;
+const hashtag = d => d.vi.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').replace(/\(.*\)/g, '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+function vKitchen() {
+  const pins = S.pins || [], isPin = d => pins.includes(d.id);
+  const KF = {taste: '🍲 Soups & fried fish', pinned: `★ My favourites (${pins.length})`, all: 'All', ...Object.fromEntries([...new Set(DISHES.map(cuisineOf))].map(c => [c, c]))};
+  const kinds = [...selFoods].flatMap(f => FOODS[f][1]);
+  const byChip = d => cuisine === 'all' || (cuisine === 'taste' ? d.soup || d.fried : cuisine === 'pinned' ? isPin(d) : cuisineOf(d) === cuisine);
+  const list = DISHES.filter(d => byChip(d) && (!selFoods.size || dishFits(d)))
+    .sort((a, b) => isPin(b) - isPin(a) || b.uses.filter(u => selFoods.has(u)).length - a.uses.filter(u => selFoods.has(u)).length || a.min - b.min);
+  const times = id => S.cooked.filter(c => c.id === id);
+  return `<div class="card"><h3>What do you have today?</h3><p class="muted">Tap what is in the fridge or what you bought (optional).</p>
+    <div class="chips">${Object.entries(FOODS).map(([k, [n]]) => `<button class="chip ${selFoods.has(k) ? 'on' : ''}" style="--c:var(--cook)" data-act="food" data-id="${k}">${n}</button>`).join('')}</div>
+    ${kinds.length ? `<p class="muted" style="margin:8px 0 0">Which kind? (optional)</p><div class="chips">${kinds.map(k => `<button class="chip small ${selKinds.has(k) ? 'on' : ''}" style="--c:var(--cook)" data-act="kind" data-id="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
+    <div class="row" style="margin-top:8px"><span class="muted grow">${cookedMonth()} of ${S.cookGoal} different dishes this month</span></div>${bar('cook', pct(cookedMonth(), S.cookGoal), 'var(--cook)')}</div>
+  <div class="chips scroll">${Object.entries(KF).map(([k, n]) => `<button class="chip ${cuisine === k ? 'on' : ''}" style="--c:var(--cook)" data-act="cuisine" data-id="${esc(k)}">${esc(n)}</button>`).join('')}</div>
+  <h3 style="margin:12px 4px 0">${list.length} dish${list.length === 1 ? '' : 'es'}${selFoods.size ? ' you can make' : ''}</h3>
+  <div class="card">${list.map(d => { const c = times(d.id), q = encodeURIComponent(dishQ(d)); return `<details class="item" ${openDish === d.id ? 'open' : ''} data-dish="${d.id}"><summary><div class="grow"><div class="dish">${esc(d.vi)}</div><div class="muted">${esc(d.en)} · ${esc(cuisineOf(d))} · ${d.min} min${c.length ? ` · cooked ${c.length}×` : ''}</div></div>
+      <button class="pin ${isPin(d) ? 'on' : ''}" data-act="pin" data-id="${d.id}" aria-label="${isPin(d) ? 'Unpin' : 'Pin'} ${esc(d.vi)}" aria-pressed="${isPin(d)}">${isPin(d) ? '★' : '☆'}</button></summary>
+    <div class="body"><p><b>You need:</b> ${esc(d.need)}</p><ol class="how">${d.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>
+    ${d.kinds ? `<p class="muted">Works best with: ${esc(d.kinds.join(', '))}</p>` : ''}
+    <p class="muted" style="margin-bottom:0">Watch how (short videos and reels):</p>
+    <div class="btns" style="margin-top:4px">${ext('https://www.youtube.com/results?search_query=' + q + '&sp=EgIYAQ%253D%253D', '▶ YouTube')}${ext('https://www.tiktok.com/search?q=' + q, '♪ TikTok')}${ext('https://www.instagram.com/explore/tags/' + hashtag(d) + '/', '◎ Instagram reels')}</div>
+    <div class="btns"><button class="btn" data-act="cooked" data-id="${d.id}">I cooked this today ✓</button></div>
+    ${c.length ? `<p class="muted">Last cooked ${nice(c[c.length - 1].d)}</p>` : ''}</div></details>`; }).join('') || `<p class="muted">${cuisine === 'pinned' ? 'Tap ☆ on a dish to pin it here.' : 'Nothing matches. Tap fewer things.'}</p>`}</div>`;
+}
+
+function vRoutines() {
+  const NAMES = {d: ['Daily', 'resets every day'], w: ['Weekly', 'resets every Monday'], m: ['Monthly', 'resets on the 1st']};
+  return `<p class="muted">Real chores and checks. Tap ✕ to remove one, type to add your own. "edit me" = change it to yours.</p>` + Object.keys(NAMES).map(f => { const rs = S.routines.filter(r => r.f === f), d = rs.filter(isDone).length;
+    return `<div class="card"><div class="row"><h3 class="grow">${NAMES[f][0]}</h3><span class="muted">${NAMES[f][1]}</span></div>
+    ${bar('r-' + f, pct(d, rs.length), 'var(--life)')}
+    ${rs.map(r => tick('routine', r.id, isDone(r), r.t, 'var(--life)', `<button class="x" data-act="delroutine" data-id="${r.id}" aria-label="Delete">✕</button>`)).join('')}
+    <input type="text" placeholder="+ add a ${NAMES[f][0].toLowerCase()} chore or check" data-enter="addroutine" data-id="${f}"></div>`; }).join('');
+}
+
+function vDiary() {
+  const day = S.days[diaryDate] || {};
+  const pr = PROMPTS[new Date(diaryDate + 'T12:00').getDate() % PROMPTS.length];
+  const past = Object.entries(S.days).filter(([k, v]) => v.text && k !== diaryDate).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 30);
+  const long = new Date(diaryDate + 'T12:00').toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
+  return `<div class="card"><div class="row"><button class="x" data-act="day" data-id="-1" aria-label="Day before">‹</button>
+    <h2 class="grow" style="text-align:center;margin:0">${long}</h2><button class="x" data-act="day" data-id="1" aria-label="Next day">›</button></div>
+    <div class="moods" style="margin:10px 0">${MOODS.map((m, i) => `<button data-act="mood" data-id="${i}" class="${day.mood === i ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join('')}</div>
+    <p class="cheer">${pr}</p>
+    <textarea class="diary" data-f="diary" placeholder="Write anything. No one else sees this.">${esc(day.text)}</textarea>
+    <p class="muted">Saves as you type.</p></div>
+  ${past.length ? `<h3>Earlier pages</h3>${past.map(([k, v]) => `<div class="card" style="cursor:pointer" data-act="gotoday" data-id="${k}"><div class="row"><b class="grow">${k}</b><span>${MOODS[v.mood]?.[0] || ''}</span></div>
+    <div class="muted">${esc(v.text.slice(0, 120))}${v.text.length > 120 ? '…' : ''}</div></div>`).join('')}` : ''}`;
+}
+
+function vBackup() {
+  return `<div class="card"><h3>Keep a backup</h3><p class="muted">Everything lives only in this browser. Save a backup file now and then (and before clearing your browser).</p>
+    <button class="btn" data-act="export">Download backup</button></div>
+  <div class="card"><h3>Bring back a backup</h3><p class="muted">This replaces what is here now. Old v1 backups bring back your diary pages and moods only; their example tracks and habits are replaced by the new realistic ones.</p>
+    <input type="file" id="imp" accept=".json,application/json"></div>
+  <div class="card"><h3>Kitchen goal</h3><div class="row"><span class="grow">Different dishes a month</span><input type="number" min="1" max="31" data-f="cookgoal" value="${S.cookGoal}" aria-label="Dishes per month"></div></div>
+  <div class="card"><h3>Start fresh</h3><p class="muted">Clears everything and puts the starting tracks back.</p><button class="btn ghost" data-act="reset">Reset</button></div>`;
+}
+
+// ---------- 10-minute start timer (not saved; one at a time) ----------
+let tLeft = 0, tId = null;
+const fmtT = () => `⏱ ${Math.floor(tLeft / 60)}:${String(tLeft % 60).padStart(2, '0')} (stop)`;
+function startTimer() {
+  const b = document.getElementById('tmr'), m = document.getElementById('tmsg');
+  if (tId) { clearInterval(tId); tId = null; tLeft = 0; if (b) b.textContent = 'Start 10 min'; if (m) m.textContent = ''; return; }
+  tLeft = 600; if (m) m.textContent = 'Just this one thing. Stop when the timer ends if you want.';
+  const t = () => { const b = document.getElementById('tmr'), m = document.getElementById('tmsg');
+    if (tLeft <= 0) { clearInterval(tId); tId = null; if (b) b.textContent = 'Start 10 min'; if (m) m.textContent = '10 minutes done. Tick it, or keep going.'; return; }
+    if (b) b.textContent = fmtT(); tLeft--; };
+  t(); tId = setInterval(t, 1000);
+}
+
+// ---------- render ----------
+function render() {
+  document.documentElement.dataset.theme = S.theme;
+  document.getElementById('theme').textContent = S.theme === 'dark' ? '☀︎' : '☾';
+  document.getElementById('today').textContent = new Date().toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
+  document.getElementById('nav').innerHTML = Object.entries(VIEWS).map(([k, [ic, n]]) => `<button class="${k === view ? 'on' : ''}" data-act="go" data-id="${k}"><b>${ic}</b>${n}</button>`).join('');
+  document.getElementById('app').innerHTML = ({today: vToday, tracks: vTracks, routines: vRoutines, diary: vDiary, backup: vBackup}[view] || vToday)();
+  const sh = document.getElementById('sheet'), body = sh.querySelector('.sbody'), top = body?.scrollTop || 0;
+  sh.hidden = !sheet; document.body.style.overflow = sheet ? 'hidden' : '';
+  sh.innerHTML = sheet ? `<div class="spanel" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shead"><h2 id="sh-t" class="grow">${sheet === 'kitchen' ? 'Kitchen' : BOARD[sheet].title}</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
+    <div class="sbody">${sheet === 'kitchen' ? vKitchen() : vBoard(sheet)}</div></div>` : '';
+  if (sheet) sh.querySelector('.sbody').scrollTop = top; // keep place in the list after a tap
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(el => { el.style.width = el.dataset.w + '%'; lastW[el.dataset.k] = el.dataset.w; })));
+}
+const findStep = id => { for (const g of S.goals) for (const s of g.stages) { const x = s.steps.find(x => x.id === id); if (x) return {g, s, x}; } };
+const findStage = id => { for (const g of S.goals) { const s = g.stages.find(s => s.id === id); if (s) return {g, s}; } };
+const setDay = (k, patch) => S.days[k] = {...S.days[k], ...patch};
+const toggleSet = (set, k) => set.has(k) ? set.delete(k) : set.add(k);
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const {act, id} = el.dataset;
+  if (el.tagName === 'INPUT') return; // checkboxes handled on change
+  if (act !== 'open') e.preventDefault();
+  const A = {
+    go: () => { view = id; sheet = null; window.scrollTo(0, 0); },
+    routine: () => { const r = S.routines.find(r => r.id === id), k = r.f + ':' + periodKey(r.f, TODAY()) + ':' + id; S.done[k] ? delete S.done[k] : S.done[k] = 1; },
+    step: () => { const f = findStep(id); f.x.done = !f.x.done; },
+    opengoal: () => { view = 'tracks'; areaFilter = 'all'; openGoal = id; },
+    mood: () => setDay(view === 'diary' ? diaryDate : TODAY(), {mood: +id}),
+    filter: () => { areaFilter = id; },
+    focus: () => { const g = S.goals.find(g => g.id === id);
+      if (!g.focus && S.goals.filter(x => x.focus).length >= MAX_FOCUS) { alert(`You already focus on ${MAX_FOCUS} tracks. Park one first (open it, then "Park for later").`); return true; }
+      g.focus = !g.focus; },
+    timer: () => { startTimer(); return true; },
+    open: () => { if (e.target.closest('input,button,select,textarea')) return; openGoal = id; },
+    close: () => { openGoal = null; },
+    addgoal: () => { const g = {focus: S.goals.filter(x => x.focus).length < MAX_FOCUS, id: uid(), area: areaFilter === 'all' ? 'skills' : areaFilter, title: 'New goal: what exactly, how much, by when?', measure: '', by: addDays(TODAY(), 30), why: '', stages: [st('Stage 1', addDays(TODAY(), 14), [])]}; S.goals.push(g); openGoal = g.id; },
+    delgoal: () => { if (confirm('Delete this track and all its steps?')) { S.goals = S.goals.filter(g => g.id !== id); openGoal = null; } },
+    delstage: () => { const f = findStage(id); if (!f.s.steps.length || confirm('Delete this stage and its steps?')) f.g.stages = f.g.stages.filter(s => s.id !== id); },
+    delstep: () => { const f = findStep(id); f.s.steps = f.s.steps.filter(x => x.id !== id); },
+    delroutine: () => { S.routines = S.routines.filter(r => r.id !== id); },
+    sheet: () => { sheetFrom = el; sheet = id; openJob = openDish = null; requestAnimationFrame(() => document.querySelector('#sheet .x')?.focus()); },
+    closesheet: () => closeSheet(),
+    jobfilter: () => { const [b, f] = id.split(':'); jobFilter[b] = f; },
+    jobset: () => { if (S.jobs[id]?.s === el.dataset.s) delete S.jobs[id]; else S.jobs[id] = {s: el.dataset.s, at: TODAY()}; if (el.closest('details')) openJob = id; },
+    addjob: () => { const t = document.getElementById('nj-t').value.trim(); if (!t || allJobs().some(j => j.job === t)) return true;
+      const u = document.getElementById('nj-u').value.trim();
+      S.myJobs.push({job: t, pay: document.getElementById('nj-p').value.trim() || 'pay not known', status: 'MY JOB', priority: '', url: /^https?:\/\//.test(u) ? u : '', mine: true, board: id}); jobFilter[id] = 'mine'; },
+    pin: () => { S.pins = S.pins || []; S.pins = S.pins.includes(id) ? S.pins.filter(x => x !== id) : [...S.pins, id]; },
+    cuisine: () => { cuisine = id; },
+    deljob: () => { if (confirm('Remove this job?')) { S.myJobs = S.myJobs.filter(j => j.job !== id); delete S.jobs[id]; } },
+    food: () => { toggleSet(selFoods, id); selKinds = new Set([...selKinds].filter(k => [...selFoods].some(f => FOODS[f][1].includes(k)))); openDish = null; },
+    kind: () => { toggleSet(selKinds, id); },
+    cooked: () => { if (!S.cooked.some(c => c.id === id && c.d === TODAY())) S.cooked.push({id, d: TODAY()}); openDish = id; },
+    day: () => { diaryDate = addDays(diaryDate, +id); },
+    gotoday: () => { diaryDate = id; window.scrollTo(0, 0); },
+    export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'})); a.download = `growth-journal-${TODAY()}.json`; a.click(); return true; },
+    reset: () => { if (confirm('Clear everything? Download a backup first if you want to keep it.')) S = SEED(); },
+  };
+  if (A[act] && !A[act]()) { save(); render(); }
+});
+document.addEventListener('toggle', e => { // remember which card is open so a re-render keeps it open
+  const {dish: d, job: j} = e.target.dataset || {};
+  if (d) openDish = e.target.open ? d : openDish === d ? null : openDish;
+  if (j) openJob = e.target.open ? j : openJob === j ? null : openJob;
+}, true);
+function closeSheet() { sheet = null; render(); sheetFrom?.isConnected && sheetFrom.focus(); }
+document.getElementById('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) closeSheet(); });
+document.addEventListener('change', e => {
+  const el = e.target, f = el.dataset.f;
+  if (el.type === 'checkbox' && el.dataset.act) {
+    const {act, id} = el.dataset;
+    if (act === 'routine') { const r = S.routines.find(r => r.id === id), k = r.f + ':' + periodKey(r.f, TODAY()) + ':' + id; el.checked ? S.done[k] = 1 : delete S.done[k]; }
+    if (act === 'step') findStep(id).x.done = el.checked;
+    save(); render();
+  }
+  if (f === 'area') { S.goals.find(g => g.id === el.dataset.id).area = el.value; save(); render(); }
+  if (f === 'by' || f === 'sby' || f === 'hrs') { save(); render(); }
+  if (el.id === 'imp' && el.files[0]) el.files[0].text().then(t => {
+    let d, raw; try { raw = JSON.parse(t); d = fromAny(raw); } catch {}
+    if (!d) return alert('That file is not a Growth Journal backup.');
+    if (confirm(raw.v !== 2 ? 'This is an old v1 backup: your diary pages and moods come back, the tracks stay the new ones. Go ahead?' : 'Replace your journal with this backup?')) { S = d; save(); view = 'today'; render(); }
+  });
+});
+document.addEventListener('input', e => { // typing saves without re-rendering, so focus stays
+  const el = e.target, f = el.dataset.f, id = el.dataset.id; if (!f || f === 'area') return;
+  if (f === 'diary') setDay(diaryDate, {text: el.value});
+  else if (f === 'sby') findStage(id).s.by = el.value;
+  else if (f === 'hrs') { const wk = periodKey('w', TODAY()); (S.hours[wk] ||= {})[id] = Math.max(0, +el.value || 0); }
+  else if (f === 'cookgoal') S.cookGoal = Math.max(1, +el.value || 8);
+  else S.goals.find(g => g.id === id)[f] = el.value;
+  save();
+});
+document.addEventListener('keydown', e => {
+  const el = e.target; if (e.key !== 'Enter' || !el.dataset.enter || !el.value.trim()) return;
+  const t = el.value.trim(), id = el.dataset.id;
+  if (el.dataset.enter === 'addstep') findStage(id).s.steps.push({id: uid(), t, done: false});
+  if (el.dataset.enter === 'addstage') S.goals.find(g => g.id === id).stages.push(st(t, '', []));
+  if (el.dataset.enter === 'addroutine') S.routines.push({id: uid(), f: id, t});
+  save(); render();
+  document.querySelector(`[data-enter="${el.dataset.enter}"][data-id="${id}"]`)?.focus();
+});
+document.getElementById('theme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); render(); };
+
+// self-check: open with #selftest and look in the console for "selftest done" and no FAIL lines
+if (location.hash === '#selftest') {
+  const ok = (c, m) => c || console.error('FAIL', m);
+  ok(periodKey('w', '2026-12-03') === '2026-11-30', 'week starts Monday');
+  ok(periodKey('w', '2026-12-06') === '2026-11-30', 'Sunday belongs to the same week');
+  ok(periodKey('m', '2026-12-31') === '2026-12', 'month key');
+  ok(pct(1, 3) === 33 && pct(0, 0) === 0, 'percent');
+  ok(esc('<b>') === '&lt;b&gt;', 'escape');
+  const v1 = fromAny({theme: 'dark', goals: [{title: 'old'}], routines: [], days: {'2026-12-01': {mood: 3, text: 'hi'}}});
+  ok(v1.v === 3 && v1.days['2026-12-01'].text === 'hi' && v1.theme === 'dark' && v1.goals[0].title !== 'old', 'v1 backup keeps diary, new tracks');
+  ok(fromAny({nope: 1}) === null, 'rejects non-backups');
+  const fish = new Set(['fish']);
+  ok(dishFits(DISHES.find(d => d.id === 'cakho'), fish, new Set()), 'fish → cá kho');
+  ok(!dishFits(DISHES.find(d => d.id === 'cakho'), fish, new Set(['barramundi'])), 'barramundi filters out cá kho');
+  ok(dishFits(DISHES.find(d => d.id === 'canhchuaca'), fish, new Set(['barramundi'])), 'barramundi keeps canh chua');
+  ok(DISHES.every(d => d.uses.every(u => FOODS[u]) && (d.kinds || []).every(k => d.uses.some(u => FOODS[u][1].includes(k)))), 'every dish kind belongs to its foods');
+  ok(new Set(DISHES.map(d => d.id)).size === DISHES.length, 'dish ids unique');
+  ok(JOBS.length >= 29 && new Set(JOBS.map(j => j.job)).size === JOBS.length, 'job names unique (used as keys)');
+  const v2 = fromAny({v: 2, goals: [{id: 'a', area: 'main', stages: []}, {id: 'b', area: 'side', stages: []}], routines: [], days: {}, jobs: {x: {s: 'Applied'}}});
+  ok(v2.v === 3 && v2.goals[0].tool === 'main' && v2.goals[1].tool === 'side' && v2.goals.some(x => x.tool === 'kitchen') && v2.jobs.x, 'v2 to v3 keeps data, links boards, adds cooking');
+  ok(new Set(MAIN_JOBS.concat(JOBS).map(j => j.job)).size === MAIN_JOBS.length + JOBS.length, 'job names unique across both boards');
+  ok(MAIN_JOBS.every(j => j.tags.every(t => BOARD.main.filters[t])), 'main job tags have a filter');
+  ok(hashtag({vi: 'Cá kho tộ'}) === 'cakhoto' && hashtag({vi: 'Đậu hũ'}) === 'dauhu', 'reel hashtag');
+  const sd = SEED(); ok(sd.goals.filter(x => x.focus).length === 3, 'seed has 3 focus tracks');
+  ok(fromAny({v: 3, goals: [{id: 'a', tool: 'main', stages: []}, {id: 'b', area: 'skills', stages: []}], routines: [], days: {}}).goals[1].focus === false, 'v3 data gets focus flags');
+  console.log('selftest done');
+}
+render();
+</script>
+</body>
+</html>
