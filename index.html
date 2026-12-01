@@ -110,7 +110,7 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 <script>
 // ---------- data ----------
 const KEY = 'growth-journal-v2', OLDKEY = 'growth-journal-v1';
-const AREAS = {main: ['Main job', '--main'], side: ['Side jobs', '--side'], skills: ['Skills', '--skills'], life: ['Life admin', '--life']};
+const AREAS = {life: ['Life admin', '--life'], skills: ['Skills', '--skills'], main: ['Main job', '--main'], side: ['Side jobs', '--side']}; // order = how tracks are listed; jobs last (user's wish)
 const MOODS = [['🌧', 'low'], ['☁️', 'meh'], ['⛅', 'okay'], ['🌤', 'good'], ['🌈', 'great']];
 const PROMPTS = ['What felt good today?', 'One small win today:', 'What did I learn today?', 'What drained me, what helped?', 'What am I thankful for?', 'What do I want tomorrow to feel like?', 'Something I did for future me:'];
 const CHEERS = ['Small real steps beat big plans.', 'You showed up. That is the hard part.', 'Slow growth is still growth.', 'One thing at a time.', 'Done is better than perfect.'];
@@ -306,15 +306,15 @@ function vToday() {
     return `<i title="${k}" style="background:${n ? `color-mix(in srgb,var(--skills) ${30 + Math.min(1, n / 4) * 70}%,var(--line))` : 'var(--line)'}"></i>`;
   }).join('');
   return `
+  <div class="card"><h3>How do you feel?</h3><div class="moods">${MOODS.map((m, i) => `<button data-act="mood" data-id="${i}" class="${day.mood === i ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join('')}</div></div>
+  <div class="card"><div class="row"><h3 class="grow">Today's routine</h3><span class="muted">${dd}/${daily.length}</span></div>
+    ${bar('daily', pct(dd, daily.length), 'var(--skills)')}
+    ${daily.map(r => tick('routine', r.id, isDone(r), r.t, 'var(--skills)')).join('')}</div>
   <div class="card next"><span class="muted" style="color:inherit">Your next step${first ? ' · ' + esc(AREAS[first.g.area]?.[0] || '') : ''}</span>
     ${first ? `<p>${esc(first.step.t)}</p><div class="muted" style="color:inherit">${esc(first.stage.t)} · ${when(due(first))}</div>
     <div class="btns"><button class="btn" data-act="step" data-id="${first.step.id}">Done ✓</button><button class="btn ghost" data-act="timer" id="tmr">${tLeft ? fmtT() : 'Start 10 min'}</button><button class="btn ghost" data-act="opengoal" data-id="${first.g.id}">See the track</button></div>
     <p class="muted" id="tmsg" style="color:inherit;margin:6px 0 0" aria-live="polite">${tLeft ? 'Just this one thing. Stop when the timer ends if you want.' : ''}</p>`
     : `<p>All tracks done. Write in your diary 🌸</p>`}</div>
-  <div class="card"><h3>How do you feel?</h3><div class="moods">${MOODS.map((m, i) => `<button data-act="mood" data-id="${i}" class="${day.mood === i ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join('')}</div></div>
-  <div class="card"><div class="row"><h3 class="grow">Today's routine</h3><span class="muted">${dd}/${daily.length}</span></div>
-    ${bar('daily', pct(dd, daily.length), 'var(--skills)')}
-    ${daily.map(r => tick('routine', r.id, isDone(r), r.t, 'var(--skills)')).join('')}</div>
   <div class="card"><h3>Coming up on my focus tracks</h3>
     ${nexts.slice(1).map(n => `<div style="margin:6px 0"><div class="row"><span class="tag" style="--c:${col(n.g.area)}">${AREAS[n.g.area]?.[0] || ''}</span><span class="muted grow">${when(due(n))}</span></div>
       ${tick('step', n.step.id, false, n.step.t, col(n.g.area))}</div>`).join('') || '<p class="muted">Nothing else waiting.</p>'}</div>
@@ -329,7 +329,7 @@ function vToday() {
 function vTracks() {
   const chips = ['all', ...Object.keys(AREAS)].map(a => `<button class="chip ${areaFilter === a ? 'on' : ''}" style="--c:${a === 'all' ? 'var(--accent)' : col(a)}" data-act="filter" data-id="${a}">${a === 'all' ? 'All' : AREAS[a][0]}</button>`).join('');
   const all = S.goals.filter(g => areaFilter === 'all' || g.area === areaFilter), parked = all.filter(g => !g.focus && g.id !== openGoal);
-  const list = all.filter(g => g.focus || g.id === openGoal);
+  const ord = Object.keys(AREAS), list = all.filter(g => g.focus || g.id === openGoal).sort((a, b) => ord.indexOf(a.area) - ord.indexOf(b.area));
   return `<div class="chips scroll">${chips}</div>
   <p class="muted">Focus on ${MAX_FOCUS} tracks at most. The rest wait below until you pick them.</p>
   ${list.map(g => g.id === openGoal ? goalFull(g) : `<div class="card" style="cursor:pointer" data-act="open" data-id="${g.id}">
