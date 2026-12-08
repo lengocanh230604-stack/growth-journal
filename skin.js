@@ -34,6 +34,28 @@ const SKIN_Q = { // check-in: [label, options, many?]
   sun: ['Sun today', [['none', 'None'], ['some', 'Some'], ['lots', 'Lots']]],
 };
 const SKIN_SCORE = {none: 0, few: 1, many: 2};
+// possible triggers, ticked in the check-in; [key, label, how to avoid it]
+const SKIN_TRIG = [
+  ['sleep', 'Slept badly', 'Poor sleep raises stress hormones that make skin oilier. Aim for the same bedtime, and do the night routine before you get too tired.'],
+  ['stress', 'Stressed', 'Stress can make breakouts worse. Keep the routine short on busy days (cleanse + treatment), and a 10-minute walk or breathing break helps more than extra products.'],
+  ['period', 'Period week', 'Many people break out on the chin and jaw the week before a period. Note it, keep the routine steady, and don\'t start new products that week.'],
+  ['sweat', 'Hot or sweaty', 'Sweat + oil + heat can block pores. Rinse or cleanse gently after sweating, and change out of sweaty clothes soon.'],
+  ['touch', 'Touched or picked face', 'Hands carry oil and germs; picking pushes spots deeper and leaves marks. Keep hands busy, and wipe the phone screen.'],
+  ['newprod', 'New product', 'A new product can break you out or irritate. Add one at a time, test it on a small spot for a few days, ask your doctor or pharmacist first.'],
+  ['nocleanse', 'Skipped night cleanse', 'Oil, sweat and sun product sit on the skin all night. Even 30 seconds of cleansing counts.'],
+  ['food', 'Lots of sugary or dairy food', 'Research is mixed: for some people sugary foods or milk seem to go with breakouts. Your own log here is the best guide; no need to cut foods without a reason.'],
+  ['makeup', 'Heavy makeup', 'Take it off fully at night. Look for "non-comedogenic" (doesn\'t block pores) on the label.'],
+  ['rub', 'Mask, helmet or phone on cheek', 'Rubbing and heat on the cheeks can cause spots there. Clean the mask or phone, and use speaker or earphones for long calls.'],
+];
+SKIN_Q.tr = ['Anything today? (optional)', SKIN_TRIG.map(([k, n]) => [k, n]), 1];
+const SKIN_GUIDE = [ // recommended routine: [step, why, product type to look for, ask first?]
+  ['Gentle cleanse, morning and night', 'Removes oil, sweat and sun product without stripping. Over-washing makes oily skin oilier and dry spots drier.', 'Mild gel cleanser, fragrance-free, "non-comedogenic".'],
+  ['Serum', 'Light hydration that doesn\'t clog pores; fits a no-cream plan.', 'The serum your doctor okayed (hydrating types are often water-based).'],
+  ['Acne treatment', 'Works on closed spots under the skin over weeks, not days. Most need 6–12 weeks to show.', 'Exactly what your doctor gave you.', 1],
+  ['Sun protection', 'Sun darkens marks (uneven colour) and can irritate skin on treatment. Car windows don\'t block all UV.', 'Gel or fluid sun products are options to ask about; plus hat, sunglasses, windscreen shade.', 1],
+  ['Dry spots (chin, eyes, lips)', 'Dry spots can sit next to oily areas. Treat them gently instead of skipping cleansing.', 'An extra thin layer of serum; ask about a lip product and what is safe near the eyes.', 1],
+];
+
 const OLD_SKIN_ROUTINES = ['Morning skin: cleanser → moisturiser → SPF 50+ (edit me: my products)', 'Night skin: wash off sunscreen → moisturiser (edit me)'];
 // migration (once per journal): add the skin section; drop the two old seed routines that said "moisturiser"
 function addSkin(s) {
@@ -65,9 +87,9 @@ function skStreak() { // days in a row; today counts once it is done
   return n;
 }
 const skDays = (n = 28) => [...Array(n)].map((_, i) => addDays(TODAY(), i - n + 1));
-function skFlares() { // a flare = days in a row with new spots; it has calmed on the first check-in after with no new spots
+function skFlares(days = skDays()) { // a flare = days in a row with new spots; it has calmed on the first check-in after with no new spots
   const out = []; let cur = null;
-  for (const d of skDays()) {
+  for (const d of days) {
     const e = skin().log[d]; if (!e?.nw) continue;
     if (e.nw === 'yes' && !cur) out.push(cur = {start: d, calm: null});
     if (e.nw === 'no' && cur) { cur.calm = daysTo(d) - daysTo(cur.start); cur = null; }
@@ -87,16 +109,56 @@ function skHelped() { // breakouts the DAY AFTER: routine done vs skipped, lots 
   };
 }
 
+// triggers: was there a flare (new spots, or many) in the 2 days after a trigger day, vs other days? Last 8 weeks, 3+ trigger days.
+const skBad = d => [1, 2].map(i => skin().log[addDays(d, i)]).filter(e => e?.n || e?.nw);
+function skTriggers() {
+  const out = [], days = skDays(56).map(d => [d, skBad(d)]).filter(([, nx]) => nx.length);
+  const flare = nx => nx.some(e => e.nw === 'yes' || e.n === 'many');
+  const has = (d, k) => k === 'sun' ? skin().log[d]?.sun === 'lots' : (skin().log[d]?.tr || []).includes(k);
+  for (const [k, n, tip] of SKIN_TRIG.concat([['sun', 'Lots of sun', SKIN_TIPS[3][1]]])) {
+    const w = days.filter(([d]) => has(d, k)), wo = days.filter(([d]) => !has(d, k));
+    if (w.length < 3) continue;
+    const a = w.filter(([, nx]) => flare(nx)).length, b = wo.filter(([, nx]) => flare(nx)).length;
+    out.push({k, n, tip, a, w: w.length, b, wo: wo.length, diff: a / w.length - (wo.length ? b / wo.length : 0)});
+  }
+  return out.sort((x, y) => y.diff - x.diff);
+}
+// monthly review: this month vs last month, from the check-ins; suggestions come from simple rules on the data
+const skMonthDays = ym => { const out = []; for (let d = ym + '-01'; d.startsWith(ym) && d <= TODAY(); d = addDays(d, 1)) out.push(d); return out; };
+function skMonthStats(ym) {
+  const days = skMonthDays(ym), L = days.map(d => skin().log[d]).filter(Boolean), sc = L.filter(e => e.n in SKIN_SCORE);
+  const cnt = f => L.filter(f).length;
+  return {ym, checks: sc.length, score: sc.length ? sc.reduce((s, e) => s + SKIN_SCORE[e.n], 0) / sc.length : null, flares: skFlares(days).length,
+    routine: days.filter(skDayDone).length, days: days.length, dry: cnt(e => e.dry?.length), sun: cnt(e => e.sun === 'lots'),
+    irr: cnt(e => e.irr && e.irr !== 'none'), oily: cnt(e => e.oil === 'high'), sore: cnt(e => e.irr === 'sore')};
+}
+function skMonthTips(m, prev, top) {
+  const t = [];
+  if (m.days >= 7 && m.checks < m.days * 0.4) t.push(['Check in more', `Only ${m.checks} check-in${m.checks === 1 ? '' : 's'} this month. 3 or 4 a week is enough to see patterns.`]);
+  if (prev?.score != null && m.score != null) t.push(m.score < prev.score - 0.2 ? ['Better than last month', 'Breakouts went down. Keep the routine as it is: changing things now makes it hard to know what worked.']
+    : m.score > prev.score + 0.2 ? ['Worse than last month', 'Breakouts went up. Look at Triggers, and don\'t add new products this month. If it keeps getting worse, tell your doctor.'] : ['About the same as last month', 'Acne treatments often take 6–12 weeks. Stay steady unless your doctor says otherwise.']);
+  if (top) t.push([`Watch: ${top.n.toLowerCase()}`, top.tip]);
+  if (m.days && m.routine / m.days < 0.5) t.push(['Make the routine easier', `Done ${m.routine} of ${m.days} days. On hard days do just two: night cleanse + acne treatment.`]);
+  if (m.irr >= 4) t.push(['Calm it down', `Irritated ${m.irr} days. Go back to basics for a week (cleanse, serum, treatment), pause exfoliation and new products, and ask your doctor if the treatment is too strong.`]);
+  if (m.dry >= 4) t.push(['Dry spots', `Dry spots on ${m.dry} days. A thin extra layer of serum there, lukewarm water, and ask a pharmacist about a non-cream option for lips and around the eyes.`]);
+  if (m.oily >= 8) t.push(['Very oily days', `Very oily on ${m.oily} days. Twice-a-day cleansing is enough (more makes it worse); blotting paper at midday helps.`]);
+  if (m.sun >= 6) t.push(['Lots of sun', `Lots of sun on ${m.sun} days. Sun protection before driving, a windscreen shade, and re-apply on long days (ask which product).`]);
+  if (m.sore) t.push(['See your doctor', 'Red or sore days were logged. Painful, deep or scarring spots are worth a doctor visit.']);
+  return t;
+}
+const skYm = (d = TODAY()) => d.slice(0, 7), skPrevYm = ym => addDays(ym + '-01', -1).slice(0, 7);
+const skReviewDue = () => !!Object.keys(skin().log).some(d => d.startsWith(skPrevYm(skYm()))) && skin().reviewed !== skYm();
+
 // ---------- views ----------
 function skinToday() { // Today: one card, one line
   const A = skSteps('am'), P = skSteps('pm'), a = A.filter(x => skDone(x)).length, p = P.filter(x => skDone(x)).length, n = skStreak();
   return `<div class="card" style="padding:6px 12px"><button class="frow" data-act="sheet" data-id="skin" style="border:0">
-    <span class="grow"><b>🧴 Skin</b><span class="muted" style="display:block">AM ${a}/${A.length} · PM ${p}/${P.length} · ${skin().log[TODAY()]?.n ? 'checked in ✓' : 'check-in: 30 sec'}${n ? ` · ${n}-day streak` : ''}</span></span><span class="muted">open ›</span></button></div>`;
+    <span class="grow"><b>🧴 Skin</b><span class="muted" style="display:block">AM ${a}/${A.length} · PM ${p}/${P.length} · ${skin().log[TODAY()]?.n ? 'checked in ✓' : 'check-in: 30 sec'}${n ? ` · ${n}-day streak` : ''}${skReviewDue() ? ' · monthly review ready' : ''}</span></span><span class="muted">open ›</span></button></div>`;
 }
 function vSkin() {
-  const tabs = [['routine', 'Routine'], ['check', 'Check-in'], ['progress', 'Progress'], ['products', 'Products']];
+  const tabs = [['routine', 'Routine'], ['check', 'Check-in'], ['progress', 'Progress'], ['triggers', 'Triggers'], ['month', 'Monthly' + (skReviewDue() ? ' •' : '')], ['guide', 'Guide'], ['products', 'Products']];
   return `<div class="chips">${tabs.map(([k, n]) => `<button class="chip ${skinTab === k ? 'on' : ''}" style="--c:var(--cook)" data-act="skintab" data-id="${k}">${n}</button>`).join('')}</div>
-  ${({routine: skRoutine, check: skCheck, progress: skProgress, products: skProducts}[skinTab] || skRoutine)()}
+  ${({routine: skRoutine, check: skCheck, progress: skProgress, triggers: skTrigView, month: skMonth, guide: skGuide, products: skProducts}[skinTab] || skRoutine)()}
   <p class="muted" style="margin:14px 4px">General skin care, not medical advice. Your doctor's plan comes first. Everything here stays only in this browser.</p>`;
 }
 function skRoutine() {
@@ -146,6 +208,37 @@ function skProgress() {
     : '<p class="muted" style="margin:0">Not enough check-ins yet. After about 2 weeks of check-ins this compares days when the routine was done with skipped days.</p>'}</div>
   ${ph.length ? `<div class="card"><h3>Photos</h3><div class="row" style="align-items:flex-start">${[ph[0], ph[ph.length - 1]].filter((d, i, a) => a.indexOf(d) === i).map(d => `<figure style="margin:0;flex:1"><img src="${L[d].photo}" alt="Skin photo ${nice(d)}" style="width:100%;border-radius:12px"><figcaption class="muted">${nice(d)}</figcaption></figure>`).join('')}</div></div>` : ''}`;
 }
+function skTrigView() {
+  const T = skTriggers(), likely = T.filter(x => x.diff >= 0.25);
+  const row = x => `<div class="wk" style="display:block"><b style="width:auto">${esc(x.n)}</b>: new spots or many within 2 days after <b style="width:auto">${x.a} of ${x.w}</b> times <span class="muted">(other days: ${x.b} of ${x.wo})</span>
+    ${x.diff >= 0.25 ? `<div class="muted">${esc(x.tip)}</div>` : ''}</div>`;
+  return `<div class="card"><h3>What seems to set off a breakout?</h3>
+    <p class="muted">In the check-in, tick "Anything today?" (bad sleep, stress, period week, sweat…). After a few weeks this shows what came before your flare-ups. Last 8 weeks; each needs 3+ days to show.</p>
+    ${T.length ? `${likely.length ? `<p><b>Most likely for you:</b> ${likely.slice(0, 3).map(x => esc(x.n.toLowerCase())).join(', ')}.</p>` : '<p>No clear trigger yet: they all look about the same as other days.</p>'}${T.map(row).join('')}
+      <p class="muted">A hint, not proof. Two things that often happen together (stress + bad sleep) can look the same here.</p>`
+      : '<p class="muted" style="margin:0">Not enough data yet. Tick "Anything today?" in the check-in for 2–3 weeks.</p>'}</div>
+  <div class="card"><h3>How to avoid common triggers</h3>${SKIN_TRIG.map(([, n, tip]) => `<p><b>${esc(n)}.</b> ${esc(tip)}</p>`).join('')}</div>`;
+}
+function skMonth() {
+  const ym = skYm(), prevYm = skPrevYm(ym), m = skMonthStats(ym), p = skMonthStats(prevYm), top = skTriggers().find(x => x.diff >= 0.25);
+  const name = y => new Date(y + '-15T12:00').toLocaleDateString(undefined, {month: 'long'});
+  const word = x => x == null ? '–' : skWord(x);
+  const old = skin().products.filter(x => x.opened && -daysTo(x.opened) > 180);
+  const tips = skMonthTips(m, p.checks ? p : null, top);
+  const col = (x, label) => `<div class="grow"><b class="muted">${label}</b><div>${x.checks} check-ins</div><div>Breakouts: ${word(x.score)}</div><div>${x.flares} flare-up${x.flares === 1 ? '' : 's'}</div><div>Routine: ${x.routine}/${x.days} days</div></div>`;
+  return `<div class="card"><h3>Monthly review</h3><p class="muted">From your own check-ins. A new review is ready on the 1st of each month.</p>
+    <div class="row" style="align-items:flex-start">${p.checks ? col(p, name(prevYm)) : ''}${col(m, name(ym) + ' so far')}</div></div>
+  <div class="card"><h3>This month: what to change</h3>${tips.map(([b, t]) => `<p><b>${esc(b)}.</b> ${esc(t)}</p>`).join('')}</div>
+  <div class="card"><h3>Products check</h3>${old.length ? old.map(x => `<p>${esc(x.name)}: opened ${nice(x.opened)}. Check the open-jar sign (6M, 12M); replace it if it's past that.</p>`).join('') : '<p class="muted" style="margin:0">Nothing opened more than 6 months ago.</p>'}
+    <p class="muted">Thinking about a new product? Ask your doctor or pharmacist, add only one, and give it 2 weeks before judging.</p></div>
+  <div class="btns"><button class="btn" data-act="skreviewed">Done for ${name(ym)} ✓</button><button class="btn ghost" data-act="skcopy">Copy for Muse / doctor</button></div>`;
+}
+function skGuide() {
+  return `<div class="card"><h3>Recommended routine for your skin</h3><p class="muted">Oily with closed spots, dry spots on chin, eyes and lips, uneven colour, sun in the car, and a no-cream plan from your doctor.</p>
+    ${SKIN_GUIDE.map(([t, why, type, ask]) => `<div class="wk" style="display:block"><b style="width:auto">${esc(t)}</b>${ask ? ` <span class="tag" style="--c:var(--life)">ask first</span>` : ''}<div>${esc(why)}</div><div class="muted">Look for: ${esc(type)}</div></div>`).join('')}</div>
+  <div class="card"><h3>Tips to avoid trouble</h3>${SKIN_TIPS.map(([b, t]) => `<p><b>${esc(b)}.</b> ${esc(t)}</p>`).join('')}
+    <p><b>See your doctor if</b> spots get painful, deep or start to scar, the treatment burns or peels a lot, or nothing changes after 3 months.</p></div>`;
+}
 function skProducts() {
   const P = skin().products, steps = skin().steps.filter(x => x.f !== 'w');
   const age = d => { const m = Math.floor(-daysTo(d) / 30.4); return m < 1 ? 'opened this month' : `opened ${m} month${m === 1 ? '' : 's'} ago`; };
@@ -174,6 +267,10 @@ const skinActs = (id, el) => ({
   skprodadd: () => { const v = x => document.getElementById(x).value.trim(), name = v('sp-n');
     if (!name) { alert('Type the product name (or its type) first.'); return true; }
     skin().products.push({id: uid(), name, step: v('sp-s'), opened: v('sp-d')}); },
+  skreviewed: () => { skin().reviewed = skYm(); },
+  skcopy: () => { const m = skMonthStats(skYm()), T = skTriggers().filter(x => x.diff >= 0.25).map(x => x.n.toLowerCase());
+    const txt = `My skin this month: ${m.checks} check-ins, breakouts ${m.score == null ? 'not logged' : skWord(m.score)}, ${m.flares} flare-ups, routine done ${m.routine}/${m.days} days, dry spots ${m.dry} days, irritated ${m.irr} days, lots of sun ${m.sun} days.${T.length ? ' Possible triggers: ' + T.join(', ') + '.' : ''} What should I change?`;
+    navigator.clipboard?.writeText(txt).then(() => { el.textContent = 'Copied ✓'; }, () => prompt('Copy this:', txt)); return true; },
   skproddel: () => { if (confirm('Remove this product?')) skin().products = skin().products.filter(p => p.id !== id); else return true; },
 });
 function skPhoto(file) { // shrink to 360 px, keep only the last 28 days of photos so the browser storage doesn't fill up
@@ -235,5 +332,14 @@ function skinTest(ok) {
   const H = skHelped(); ok(H.routine && H.routine[0] === 0 && H.routine[1] === 2 && H.sun === null, 'skin: what helped compares the next day, needs 3+ days a side');
   skinDate = null; skSet('where', 'chin'); skSet('where', 'nose'); skSet('where', 'chin'); skSet('n', 'few'); skSet('n', 'few');
   ok(S.skin.log[t].where.join() === 'nose' && !('n' in S.skin.log[t]), 'skin: chips toggle (many + single)');
+  S.skin = {steps: SKIN_STEPS(), done: {}, log: {}, products: []};
+  for (let i = 2; i <= 40; i++) { const d = addDays(t, -i), bad = i % 4 === 0; S.skin.log[d] = {...S.skin.log[d], n: 'few', nw: 'no', ...(bad && {tr: ['sleep']}), sun: 'none'};
+    if (bad) S.skin.log[addDays(d, 1)] = {n: 'many', nw: 'yes'}; }
+  const TR = skTriggers(); ok(TR[0]?.k === 'sleep' && TR[0].diff > 0.5 && !TR.some(x => x.k === 'stress'), 'skin: bad sleep found as the likely trigger; unticked triggers not shown');
+  const ms = skMonthStats(skPrevYm(skYm())); ok(ms.checks > 20 && ms.score > 1 && ms.score < 2, 'skin: monthly stats from check-ins');
+  const tips = skMonthTips({...ms, irr: 5, dry: 0, oily: 0, sun: 0, sore: 0, routine: 1, days: 30}, {...ms, score: 0.2}, TR[0]);
+  ok(tips.some(x => /Worse/.test(x[0])) && tips.some(x => /slept/.test(x[0])) && tips.some(x => /Calm/.test(x[0])) && tips.some(x => /easier/.test(x[0])), 'skin: monthly tips follow the data');
+  ok(skReviewDue() && (S.skin.reviewed = skYm(), !skReviewDue()), 'skin: monthly review due until marked done');
+  ok(!SKIN_GUIDE.concat(SKIN_TRIG).some(x => /\bcream\b(?! plan)/i.test(x.join(' ').replace(/no-cream|non-cream/g, ''))), 'skin: guide + trigger tips suggest no creams');
   S = S0;
 }

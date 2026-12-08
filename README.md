@@ -43,6 +43,9 @@ A calm, pastel journal with real, measurable goals. Works offline, no account, n
   - **Check-in** (30 sec): breakouts, new spots today?, where, oil, dry spots, irritation, sun; optional note and photo (made small, kept 4 weeks, only in this browser).
   - **Progress**: 4-week dots (skin + routine done), routine streak (3 in 4 steps = done), flare-ups and how many days they took to calm, and "What helped" (breakouts the day after the routine was done vs skipped; lots of sun vs none) once there are enough check-ins.
   - **Products**: what you use, its step and the date opened. Starts empty.
+  - **Triggers**: tick "Anything today?" in the check-in (bad sleep, stress, period week, sweat, touching/picking, new product, skipped night cleanse, sugary/dairy food, heavy makeup, mask/phone on cheek). Over the last 8 weeks it shows how often new spots or many came within 2 days after each one, compared with other days (3+ days needed), plus how to avoid each trigger.
+  - **Monthly**: this month vs last month (check-ins, breakouts, flare-ups, routine days) and what to change, picked by simple rules from your data (irritation → back to basics, dry spots, very oily, lots of sun, top trigger, routine too hard, see your doctor if sore). Products opened 6+ months ago get flagged. "Copy for Muse / doctor" copies a short summary. Today shows "monthly review ready" from the 1st until you tap Done.
+  - **Guide**: the recommended routine for oily, acne-prone skin with dry spots and sun exposure on a no-cream plan, why each step matters, product types to look for (no brands), tips, and when to see your doctor.
   - General skin care, not medical advice. The old "moisturiser" routines were removed from Routines.
 - **Routines**: real chores and checks ("edit me" = change to yours). **Diary**: one page a day.
 - **⇩ (top right)**: backup, restore, kitchen goal, start fresh.
