@@ -99,6 +99,7 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 .ptask.done{color:var(--soft);text-decoration:line-through}
 .wk{display:flex;gap:10px;padding:7px 4px;border-bottom:1px dashed var(--line);font-size:.92rem}.wk:last-child{border-bottom:0}
 .wk b{width:34px;flex:none;font-weight:600}.wk.now{background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:8px}
+.skdots{display:grid;grid-template-columns:repeat(28,1fr);gap:3px}.skdots i{width:auto;height:24px;border-radius:4px}.sknew{outline:2.5px solid var(--ink);outline-offset:-2.5px}
 .linkbtn{border:0;background:none;color:var(--soft);text-decoration:underline;font:inherit;font-size:.9rem;cursor:pointer;min-height:44px;padding:0 4px}
 /* v5: gym pop-ups, body tracker, English feedback, Ask Muse */
 .vid{position:relative;padding-top:56.25%;margin-top:8px;border-radius:12px;overflow:hidden;background:var(--line)}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -148,6 +149,7 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 <script src="plans.js"></script>
 <script src="gym.js"></script>
 <script src="extras.js"></script>
+<script src="skin.js"></script>
 <script src="notes/cv-master.js"></script><!-- private, git-ignored: only exists on the laptop -->
 <script>
 // ---------- data ----------
@@ -213,11 +215,9 @@ const SEED_GOALS = () => [
     st('Know my numbers', '2026-12-15', ['Write last month: income, rent, food, phone, transport', 'Pick a savings amount per fortnight that is realistic']),
     st('Keep it going', '2027-02-28', ['Set an automatic transfer on payday', 'Check it on the monthly bank check (Routines)'])]),
 ];
-// Routines: real chores and checks. Skincare + water are daily habits. "edit me" = change to the real one.
+// Routines: real chores and checks. Water is a daily habit; skin care has its own page (skin.js). "edit me" = change to the real one.
 const SEED_ROUTINES = () => [
-  ['d', 'Morning skin: cleanser → moisturiser → SPF 50+ (edit me: my products)'],
   ['d', 'Fill my water bottle in the morning and finish it by dinner'],
-  ['d', 'Night skin: wash off sunscreen → moisturiser (edit me)'],
   ['d', 'Kitchen reset: dishes done, bench wiped (10 min)'],
   ['w', 'Monday 20-min job check: SEEK, Ethical Jobs, CDU Careers + log side-job hours'],
   ['w', 'Wash bed sheets + pillowcases (edit me: my day)'],
@@ -263,20 +263,20 @@ function addPlans(s) {
   s.plansAdded = 1;
   return s;
 }
-const SEED = () => addPlans(ensureFocus({v: 4, theme: 'light', goals: SEED_GOALS(), routines: SEED_ROUTINES(), done: {}, days: {}, myJobs: [], hours: {}, cooked: [], cookGoal: 8,
-  jobs: {'Banyan House (AOD rehab), EOI': {s: 'Applied', at: '2026-11-28'}}}));
+const SEED = () => addSkin(addPlans(ensureFocus({v: 4, theme: 'light', goals: SEED_GOALS(), routines: SEED_ROUTINES(), done: {}, days: {}, myJobs: [], hours: {}, cooked: [], cookGoal: 8,
+  jobs: {'Banyan House (AOD rehab), EOI': {s: 'Applied', at: '2026-11-28'}}})));
 
 // v1 → v4: keep diary pages, moods and theme; v1 tracks/habits were the unrealistic examples, so they are replaced.
 // v2 → v4: keep everything; link the job tracks to their boards, add the cooking track, then the v4 plans.
 // v3 → v4: keep everything; attach weekly plans (addPlans). Saved CV texts (S.cv) and job copies (S.docs) are kept as they are.
 function fromAny(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.goals)) return null;
-  if (d.v === 3 || d.v === 4) return patch(addPlans(ensureFocus({...SEED(), ...d, v: 4, plansAdded: d.plansAdded})));
+  if (d.v === 3 || d.v === 4) return patch(addSkin(addPlans(ensureFocus({...SEED(), ...d, v: 4, plansAdded: d.plansAdded, skinAdded: d.skinAdded}))));
   if (d.v !== 2) return {...SEED(), theme: d.theme || 'light', days: d.days || {}};
-  const s = {...SEED(), ...d, v: 4, plansAdded: 0, goals: d.goals.map(x => ({...x}))};
+  const s = {...SEED(), ...d, v: 4, plansAdded: 0, skinAdded: 0, goals: d.goals.map(x => ({...x}))};
   for (const t of ['main', 'side']) { const x = s.goals.find(x => x.area === t); if (x) x.tool = t; }
   s.goals.push(COOK_GOAL());
-  return patch(addPlans(ensureFocus(s)));
+  return patch(addSkin(addPlans(ensureFocus(s))));
 }
 let S;
 try { S = fromAny(JSON.parse(localStorage.getItem(KEY))) || fromAny(JSON.parse(localStorage.getItem(OLDKEY))) || SEED(); } catch { S = SEED(); }
@@ -418,6 +418,7 @@ function vToday() {
   <div class="card"><div class="row"><h3 class="grow">Today's routine</h3><span class="muted">${dd}/${daily.length}</span></div>
     ${bar('daily', pct(dd, daily.length), 'var(--skills)')}
     ${daily.map(r => tick('routine', r.id, isDone(r), r.t, 'var(--skills)')).join('')}</div>
+  ${skinToday()}
   <div class="card next"><span class="muted" style="color:inherit">Your next step${first ? ' · ' + esc(AREAS[first.g.area]?.[0] || '') : ''}</span>
     ${first ? `<p>${esc(first.step.t)}</p><div class="muted" style="color:inherit">${esc(first.stage.t)} · ${when(due(first))}</div>
     <div class="btns"><button class="btn" data-act="step" data-id="${first.step.id}">Done ✓</button>${timerBtn('next', 10)}<button class="btn ghost" data-act="opengoal" data-id="${first.g.id}">See the track</button></div>
@@ -563,7 +564,8 @@ function vPlan(g) { // one skill plan: today, this week, log, progress, links, c
 
 function vRoutines() {
   const NAMES = {d: ['Daily', 'resets every day'], w: ['Weekly', 'resets every Monday'], m: ['Monthly', 'resets on the 1st']};
-  return `<p class="muted">Real chores and checks. Tap ✕ to remove one, type to add your own. "edit me" = change it to yours.</p>` + Object.keys(NAMES).map(f => { const rs = S.routines.filter(r => r.f === f), d = rs.filter(isDone).length;
+  return `<p class="muted">Real chores and checks. Tap ✕ to remove one, type to add your own. "edit me" = change it to yours.</p>
+  <button class="frow card" data-act="sheet" data-id="skin" style="border:1px solid var(--line)"><span class="grow">🧴 Skin routine, check-in and progress have their own page</span><span class="muted">open ›</span></button>` + Object.keys(NAMES).map(f => { const rs = S.routines.filter(r => r.f === f), d = rs.filter(isDone).length;
     return `<div class="card"><div class="row"><h3 class="grow">${NAMES[f][0]}</h3><span class="muted">${NAMES[f][1]}</span></div>
     ${bar('r-' + f, pct(d, rs.length), 'var(--life)')}
     ${rs.map(r => tick('routine', r.id, isDone(r), r.t, 'var(--life)', `<button class="x" data-act="delroutine" data-id="${r.id}" aria-label="Delete">✕</button>`)).join('')}
@@ -621,8 +623,8 @@ function render() {
   const pg = sheet?.startsWith('plan:') && S.goals.find(x => x.id === sheet.slice(5) && x.plan), gp = sheet?.startsWith('gym:') && GYM[sheet.slice(4)] && sheet.slice(4);
   if (sheet?.startsWith('plan:') && !pg || sheet?.startsWith('gym:') && !gp) sheet = null; // plan was removed
   sh.hidden = !sheet; document.body.style.overflow = sheet ? 'hidden' : '';
-  sh.innerHTML = sheet ? `<div class="spanel" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shead"><h2 id="sh-t" class="grow">${pg ? esc(planOf(pg).icon + ' ' + planOf(pg).name) : gp ? esc(GYM[gp].n) : sheet === 'kitchen' ? 'Kitchen' : BOARD[sheet].title}</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
-    <div class="sbody">${pg ? vPlan(pg) : gp ? vGym(gp) : sheet === 'kitchen' ? vKitchen() : vBoard(sheet)}</div></div>` : '';
+  sh.innerHTML = sheet ? `<div class="spanel" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shead"><h2 id="sh-t" class="grow">${pg ? esc(planOf(pg).icon + ' ' + planOf(pg).name) : gp ? esc(GYM[gp].n) : sheet === 'skin' ? '🧴 Skin' : sheet === 'kitchen' ? 'Kitchen' : BOARD[sheet].title}</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
+    <div class="sbody">${pg ? vPlan(pg) : gp ? vGym(gp) : sheet === 'skin' ? vSkin() : sheet === 'kitchen' ? vKitchen() : vBoard(sheet)}</div></div>` : '';
   if (sheet) sh.querySelector('.sbody').scrollTop = sheet === lastSheet ? top : 0; // keep place in the list after a tap; a new pop-up starts at the top
   lastSheet = sheet;
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(el => { el.style.width = el.dataset.w + '%'; lastW[el.dataset.k] = el.dataset.w; })));
@@ -688,6 +690,7 @@ document.addEventListener('click', e => {
     export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'})); a.download = `growth-journal-${TODAY()}.json`; a.click(); return true; },
     reset: () => { if (confirm('Clear everything? Download a backup first if you want to keep it.')) S = SEED(); },
     ...xActs(id, el),
+    ...skinActs(id, el),
   };
   if (A[act] && !A[act]()) { save(); render(); }
 });
@@ -814,6 +817,7 @@ if (location.hash === '#selftest') {
   const ws = weekSummary(eg, wk);
   ok(/past tense \(2×\)/.test(ws) && /One fix for next week/.test(ws) && /Mon \(Part 2/.test(ws) && /clear paragraphs/.test(ws), 'English summary: repeats counted, one fix mapped to a day, strength example');
   S = S0;
+  skinTest(ok);
   console.log('selftest done');
 }
 render();

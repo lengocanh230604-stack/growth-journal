@@ -1,4 +1,4 @@
-# Growth Journal (v4, 1 Dec 2026)
+# Growth Journal (v6, 8 Dec 2026)
 
 A calm, pastel journal with real, measurable goals. Works offline, no account, nothing paid.
 
@@ -17,6 +17,8 @@ A calm, pastel journal with real, measurable goals. Works offline, no account, n
 - `mainjobs.js`: the main job board (15 Darwin roles: social work path, stretch, transferable, CV), checked 1 Dec 2026.
 - `plans.js`: the skill-plan template + ready-made plans (English/IELTS, home workouts, swimming, ice skating, cooking, driving, other). Add a skill = add one preset. All links checked 1 Dec 2026, all free.
 - `cv.js`: the CV + cover letter editor (no personal text inside).
+- `extras.js`: gym body-part pop-ups, Body/BMI card, English feedback, Ask Muse.
+- `skin.js`: the Skin page (routine, check-in, progress, products). Only general steps live here; your check-ins, photos and products stay in the browser.
 - `notes/cv-master.js`: PRIVATE master CV + letter (ISA resume v2 + LWB letter v4). Git-ignored, never online; the laptop copy loads it into the browser once.
 - `index-v1.html`: the old version, kept for reference.
 
@@ -36,13 +38,19 @@ A calm, pastel journal with real, measurable goals. Works offline, no account, n
   - **New skill = one tap**: Tracks → "New skill with a weekly plan" (Swimming, Ice skating, Cooking, Driving, Other). It links to your existing track if there is one (swim, skate and IELTS kept all their steps and ticks). Skills without a plan show "+ Weekly plan".
   - Streak = weeks in a row that hit the weekly target (a missed day never breaks it). Change any day under "Change the plan".
 - **CV + cover letter** (v4): on both job boards, "CV + letter" / "Tailor my CV + letter" opens an editor for that job: the best-fitting roles move up (purple edge), live "x / 2 pages" meter with a red page-break line, yellow lines in the letter that still talk about the old job, + Bullet, + Role, Reset, Copy, Save as PDF. The master texts never change. On a phone (or a new browser): paste them once in "Master texts", or restore a backup from the laptop. They are stored only in that browser.
+- **Skin** (v6): one line on Today (AM x/y · PM x/y · check-in · streak) opens a pop-up with 4 tabs:
+  - **Routine**: morning, night and weekly ticks for a no-cream plan (gentle cleanse, serum, acne treatment the way your doctor said). Steps with a yellow tag (sun protection, lips, dry spots, exfoliation) = check with your doctor or pharmacist first. ✕ removes a step, type to add your own.
+  - **Check-in** (30 sec): breakouts, new spots today?, where, oil, dry spots, irritation, sun; optional note and photo (made small, kept 4 weeks, only in this browser).
+  - **Progress**: 4-week dots (skin + routine done), routine streak (3 in 4 steps = done), flare-ups and how many days they took to calm, and "What helped" (breakouts the day after the routine was done vs skipped; lots of sun vs none) once there are enough check-ins.
+  - **Products**: what you use, its step and the date opened. Starts empty.
+  - General skin care, not medical advice. The old "moisturiser" routines were removed from Routines.
 - **Routines**: real chores and checks ("edit me" = change to yours). **Diary**: one page a day.
 - **⇩ (top right)**: backup, restore, kitchen goal, start fresh.
 
 ## Data and backups
 - Saved in this browser (localStorage key `growth-journal-v2`). Download a backup now and then.
 - First open after the update: the v1 diary pages, moods and theme carry over; the v1 example tracks/habits are replaced.
-- **Old backups still import**: v1 brings back diary pages and moods only; v2 keeps everything and gets the boards + cooking track added; v3 keeps everything and gets the weekly plans + home-workout track (once); v4 restores everything, including the CV texts and tailored copies.
+- **Old backups still import**: v1 brings back diary pages and moods only; v2 keeps everything and gets the boards + cooking track added; v3 keeps everything and gets the weekly plans + home-workout track (once); v4 restores everything, including the CV texts and tailored copies. Any backup without skin data gets the Skin page added once.
 
 ## Good to know
 - "edit me" = Muse didn't know this part of Hoai's life (chores, skincare, swimming level). Change it in the app.
