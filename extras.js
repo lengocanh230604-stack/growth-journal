@@ -1,4 +1,4 @@
-// v5 (1 Dec 2026, from Muse's video pack + Hoai's asks): gym body-part pop-ups, Body tracker (BMI), English feedback +
+// v5 (1 Dec 2026, from Muse's video pack + user asks): gym body-part pop-ups, Body tracker (BMI), English feedback +
 // weekly summary, and the Ask Muse button. Loaded before the main script; everything here runs only when called.
 // PRIVACY: body data (S.body) and English feedback (plan.fb) live only in this browser, like ticks and the CV.
 

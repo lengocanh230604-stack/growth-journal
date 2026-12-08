@@ -77,7 +77,7 @@ function addSkin(s) {
   s.skinAdded = 1;
   return s;
 }
-function skinPatch(s) { // 8 Dec: doctor okayed face sunscreen → that step no longer needs "ask first" (saved data too)
+function skinPatch(s) { // v2 of the sunscreen step: face sunscreen, no "ask first" tag (saved data too)
   if (!s.skin || s.skin.v >= 2) return s;
   const x = s.skin.steps.find(x => x.t === 'Sun protection before the car');
   if (x) { Object.assign(x, {t: 'Sunscreen on the face before the car', note: 'A light gel or fluid sunscreen suits oily skin. Plus a hat, sunglasses and a windscreen shade.'}); delete x.ask; }
@@ -251,7 +251,7 @@ function skMonth() {
     <p class="muted">Thinking about a new product? Ask your doctor or pharmacist, add only one, and give it 2 weeks before judging.</p></div>
   <div class="btns"><button class="btn" data-act="skreviewed">Done for ${name(ym)} ✓</button><button class="btn ghost" data-act="skcopy">Copy for Muse / doctor</button></div>`;
 }
-function skFace() { // simple face map: where Hoai's skin is oily, spotty or dry
+function skFace() { // simple face map: where the skin is oily, spotty or dry
   const z = (x, y, rx, ry, c) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" opacity=".55"/>`;
   const lab = (x1, y1, x2, y2, t, anchor) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="var(--soft)" stroke-width="1.2"/><text x="${x2 + (anchor === 'end' ? -4 : 4)}" y="${y2 + 4}" font-size="12.5" fill="var(--ink)" text-anchor="${anchor}">${t}</text>`;
   return `<svg viewBox="-30 0 400 290" role="img" aria-label="Face map: oily forehead and nose with blackheads, closed spots on the cheeks, dry chin, dry around the eyes and lips" style="width:100%;max-width:420px;display:block;margin:0 auto">

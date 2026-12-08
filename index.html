@@ -52,7 +52,7 @@ label.tick input:checked+span{color:var(--soft);text-decoration:line-through}
 .btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:500}
 .next .btn.ghost{border-color:color-mix(in srgb,var(--ink) 25%,transparent)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-input[type=text],input[type=date],input[type=number],input[type=url],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
+input[type=text],input[type=search],input[type=date],input[type=number],input[type=url],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px}
 input[type=number]{width:90px}
 textarea{resize:vertical;min-height:70px}
 textarea.diary{min-height:260px;font-family:var(--serif);font-size:1.08rem;line-height:1.7}
@@ -123,6 +123,7 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 .museBtn{position:fixed;right:14px;bottom:76px;z-index:15;width:56px;height:56px;border-radius:50%;border:0;background:#4b2e57;color:#fbf3ea;font:600 .82rem var(--sans);box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
 .musePanel{position:fixed;right:14px;bottom:140px;z-index:16;width:min(340px,calc(100vw - 28px));max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
 .musePanel[hidden]{display:none}.mrow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line)}.mrow .btn{min-height:44px;padding:8px 12px}
+.ibBtn{right:80px;background:var(--accent);color:#2b2433;font-size:1.7rem;font-weight:400}
 @media(min-width:700px){.museBtn{bottom:22px}.musePanel{bottom:88px}}
 @media print{.museBtn,.musePanel{display:none!important}}
 /* CV + cover letter editor */
@@ -158,6 +159,7 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 <nav id="nav"></nav>
 <main id="app"></main>
 <div id="sheet" hidden></div>
+<button class="museBtn ibBtn" data-act="ibnew" aria-label="Quick capture: add to the Inbox">+</button>
 <script src="jobs.js"></script>
 <script src="kitchen.js"></script>
 <script src="mainjobs.js"></script>
@@ -165,7 +167,9 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 <script src="gym.js"></script>
 <script src="extras.js"></script>
 <script src="skin.js"></script>
+<script src="inbox.js"></script>
 <script src="notes/cv-master.js"></script><!-- private, git-ignored: only exists on the laptop -->
+<script src="notes/seed-private.js"></script><!-- private, git-ignored: my own starting tracks -->
 <script>
 // ---------- data ----------
 const KEY = 'growth-journal-v2', OLDKEY = 'growth-journal-v1';
@@ -183,58 +187,43 @@ const TOOLS = {main: 'Open the main job board', side: 'Open the side job board',
 const COOK_GOAL = () => g('skills', 'Cook 8 different Vietnamese dishes this month', '8 dishes ticked "I cooked this" in the kitchen (it counts itself).', '',
   'Eat well after long work days, using what is already in the fridge.', [], 'kitchen');
 // Tracks: every goal is SMART (specific, measurable, real deadline); every step is one action you can finish in a sitting or a few days.
-// "edit me" = Muse did not know this part of Hoai's life yet; change it to the real one.
+// PUBLIC seed = generic examples ("edit me" = change to yours). Your own starting tracks can live in notes/seed-private.js (git-ignored).
 const SEED_GOALS = () => [
-  g('main', 'Get a part-time youth worker job (12–20 hrs a week) in a better organisation', 'A signed contract for a youth-work role (a step up from disability support).', '2027-03-31',
-    'Youth work now leads to youth justice or child protection after the MSW (ends 30 Nov 2027).', [
-    st('Close placement well', '2026-12-07', ['Ask my field educator to be a referee; save their phone + email', 'Write 5 CV lines about Ruby Gaea (healthy relationships, gendered violence prevention)', 'Save 3 de-identified work examples to talk about in interviews']),
-    st('Papers ready', '2026-12-11', ['Lodge the AFP police check online ($57)', 'Put Ochre Card, police check and First Aid dates in one note', 'Update master CV: Ruby Gaea placement at the top']),
-    st('Apply to 4 youth roles', '2027-01-31', ['Send YWCA CASY House application (closes Sun 6 Dec)', 'Send Mother Teresa ISA application (closes 11 Dec)', 'Follow up the Banyan House EOI (sent 28 Nov) by phone or email', 'Find 2 more youth-work roles on Ethical Jobs or SEEK and apply']),
-    st('Interview ready', '2027-02-28', ['Write 3 STAR stories: de-escalation, a safety or risk moment, culturally responsive work', 'Say each story out loud in under 2 minutes (record on phone)', 'Write 3 questions to ask them (supervision, training, team)', 'Write a calm 2-line answer for "your visa ends 15 Mar 2027" (new visa plan + dates)'])], 'main'),
-  g('main', 'Map my road into youth justice or child protection', 'A 1-page plan with 3 entry roles, 2 target employers and my placement wish.', '2027-02-28',
-    'So the next placement and every job step point the same way.', [
-    st('Learn the field', '2027-01-15', ['Read 3 NT youth justice / child protection job ads; list what they ask for', 'Find 2 employers I would like (e.g. Territory Families, an NGO)', 'Ask 1 worker in youth justice or child protection for a 20-min chat']),
-    st('Next placement', '2027-02-28', ['Email CDU Field Education: when do Field Ed B preferences open?', 'Write my placement wish (complex cases: youth justice, child protection or AOD)']),
-    st('Write the plan', '2027-02-28', ['Fill in the 1-page plan and save it in my notes'])]),
-  g('life', 'Keep my student visa and OSHC valid past 15 Mar 2027', 'New student visa lodged, and OSHC that covers the new visa dates, before 15 Mar 2027.', '2027-03-01',
-    'Visa and OSHC both end 15 Mar 2027; the course runs to 30 Nov 2027.', [
-    st('Find out the rules', '2026-12-12', ['Enrol in my CDU units for next semester (deadline + link: check the CDU enrolment email)', 'Ask CDU International: must I lodge the new visa from outside Australia? (rule since 2 Oct 2026)', 'Ask CDU for a new CoE that covers to 30 Nov 2027', 'Read the Home Affairs subclass 500 page; write my document list']),
-    st('Get documents', '2027-01-31', ['Download a bank statement for proof of funds', 'Check the new OSHC policy from 16 Mar 2027 covers the new visa dates', 'Put passport, CoE, IELTS result and OSHC in one folder']),
-    st('Lodge', '2027-02-28', ['Ask CDU: can I lodge from Vietnam during the 6 Jan trip? Then lodge', 'Save the lodgement receipt (TRN) in the folder'])]),
-  g('side', 'Earn side money now: 1 casual job + 2 sign-up gigs', 'First paid shift in 1 casual job, and 2 gig platforms set up. Under 48 hrs a fortnight in term.', '2027-01-31',
-    'Money now, without hurting study or the main job path.', [
-    st('This week', '2026-12-06', ['Apply for CDU Simulated Participant (link in the CDU email from 30 Nov)', 'Email ielts.perth@idp.com to join the IELTS invigilator pool (SEEK ad expired)', 'Apply for CDU Psychology Casual Marking on CDU Careers']),
-    st('Before school holidays', '2026-12-13', ['Apply to a vacation care educator role (Camp Australia or Raw Talent)', 'Sign up to Prolific and finish 1 study', 'Register with 1 mystery-shopping agency']),
-    st('Keep it going', '2027-01-31', ['Log my hours in Side jobs every Monday for 4 weeks', 'Check which job pays best per hour and drop the worst one'])], 'side'),
-  g('skills', 'IELTS: from 6.5 to band 8 in a full timed mock', 'One full mock (all 4 parts, timed, marked strictly) at 8.0 overall.', '2027-03-31',
-    'Goal 8–8.5. Practice on 24 Nov was about 7 (Part 3 = 8). Fix: linking words, word range, fewer pauses.', [
-    st('Find my weakest part', '2026-12-13', ['Do 1 free full practice test under time (IELTS.org or British Council)', 'Write my band for each part in the diary: L, R, W, S']),
-    st('Speaking: fewer pauses', '2026-12-31', ['Learn 15 linking phrases; use 3 in every answer', 'Record 6 Part 2 answers (2 min each); count the long pauses', 'Re-record the 2 worst ones']),
-    st('Writing to band 8', '2027-01-31', ['Write 6 Task 2 essays in 40 min each (2 a week)', 'Check each against the band 8 descriptors; list my 3 repeat mistakes', 'Collect 40 topic words with collocations (health, education, society)']),
-    st('Test again', '2027-03-31', ['Full timed mock #2', 'Compare with mock #1 and pick next month\'s focus'])]),
-  g('skills', 'Swim 25 m freestyle without stopping (edit me: tick what you can already do)', 'One full length of a 25 m pool, no standing, no noodle.', '2027-03-31',
-    'Darwin is all water and heat. Be safe and relaxed in a pool. 2 pool visits a week; stage 1 before the 6 Jan trip.', [
-    st('Feel safe in water', '2027-01-05', ['Go to a public pool with lifeguards (Parap, Casuarina or Nightcliff), shallow end', 'Walk across the shallow end and back', 'Blow bubbles with face in, 10 times', 'Face in, hold breath 5 seconds']),
-    st('Float (noodle first)', '2027-01-10', ['Back float with a pool noodle under the arms, 20 s', 'Front float holding the noodle, 10 s', 'Stand up from a float on my own, 3 times', 'Back float without the noodle, 5 s']),
-    st('Kick and glide', '2027-01-31', ['Kick 10 m holding a noodle or kickboard', 'Push off the wall and glide 3 m', 'Kick 10 m on my back']),
-    st('Arms and breathing', '2027-02-28', ['Freestyle arms standing in the water, 20 strokes', 'Kickboard + breathe to the side, 10 m', 'Swim 5 m freestyle']),
-    st('Swim', '2027-03-31', ['Swim 10 m freestyle', 'Swim 25 m with 1–2 rests', 'Swim 25 m without stopping'])]),
-  g('skills', 'Ice skating: one full lap without the wall', 'One full lap of the Darwin rink with hands off the wall.', '2027-02-28',
-    'Fun and new. Darwin Ice Skating Centre is in Eaton, near the airport. Session 1 before the 6 Jan trip.', [
-    st('Plan it', '2026-12-20', ['Check public session times + price on darwiniceskating.com.au', 'Pick a session and put it in the calendar', 'Pack long thin socks, long pants and gloves']),
-    st('Session 1', '2027-01-05', ['Laces tight at the ankle; walk on the rubber mats first', 'Practise falling and getting up 3 times (hands on knees, one foot then the other)', 'March 10 steps along the wall, let go for 3 steps', 'One full lap holding the wall']),
-    st('Sessions 2–3', '2027-02-28', ['Glide on two feet for 3 m', 'Snowplough stop (heels push out) 3 times', 'Half a lap without the wall', 'One full lap without the wall'])]),
+  g('main', 'Get a job I want (edit me: which role, how many hours)', 'A signed contract for the role.', addDays(TODAY(), 90),
+    'A step up in my career.', [
+    st('Papers ready', addDays(TODAY(), 14), ['Update my master CV: newest role at the top', 'Ask one person to be a referee; save their phone + email', 'Put my checks and certificates (with expiry dates) in one note']),
+    st('Apply to 4 roles', addDays(TODAY(), 45), ['Find 4 roles on the job board and apply', 'Follow up each one after a week']),
+    st('Interview ready', addDays(TODAY(), 75), ['Write 3 STAR stories from my own work', 'Say each story out loud in under 2 minutes (record on phone)', 'Write 3 questions to ask them'])], 'main'),
+  g('life', 'Life admin: important papers up to date (edit me)', 'Every ID, insurance and permit has its expiry date in one list, with a reminder 2 months before.', addDays(TODAY(), 30),
+    'No last-minute panic about papers.', [
+    st('Make the list', addDays(TODAY(), 14), ['Write every ID, insurance and permit with its expiry date', 'Put a reminder 2 months before each one in the calendar']),
+    st('Fix what is close', addDays(TODAY(), 30), ['Renew anything that ends in the next 3 months'])]),
+  g('side', 'Earn side money: 1 casual job (edit me)', 'First paid shift in 1 casual job.', addDays(TODAY(), 60),
+    'Money now, without hurting study or the main job.', [
+    st('This week', addDays(TODAY(), 7), ['Pick 2 jobs on the side job board and apply']),
+    st('Keep it going', addDays(TODAY(), 60), ['Log my hours in Side jobs every Monday for 4 weeks', 'Check which job pays best per hour and drop the worst one'])], 'side'),
+  g('skills', 'IELTS: band 8 in a full timed mock (edit me)', 'One full mock (all 4 parts, timed, marked strictly) at 8.0 overall.', addDays(TODAY(), 120),
+    'Better English for work and study.', [
+    st('Find my weakest part', addDays(TODAY(), 14), ['Do 1 free full practice test under time', 'Write my band for each part in the diary: L, R, W, S']),
+    st('Practise the weakest part', addDays(TODAY(), 60), ['Follow the weekly English plan for 6 weeks']),
+    st('Test again', addDays(TODAY(), 120), ['Full timed mock #2', 'Compare with mock #1 and pick next month\'s focus'])]),
+  g('skills', 'Swim 25 m freestyle without stopping (edit me: tick what you can already do)', 'One full length of a 25 m pool, no standing, no noodle.', addDays(TODAY(), 120),
+    'Be safe and relaxed in a pool. 2 pool visits a week.', [
+    st('Feel safe in water', addDays(TODAY(), 28), ['Go to a public pool with lifeguards, shallow end', 'Walk across the shallow end and back', 'Blow bubbles with face in, 10 times', 'Face in, hold breath 5 seconds']),
+    st('Float (noodle first)', addDays(TODAY(), 42), ['Back float with a pool noodle under the arms, 20 s', 'Front float holding the noodle, 10 s', 'Stand up from a float on my own, 3 times']),
+    st('Kick and glide', addDays(TODAY(), 63), ['Kick 10 m holding a kickboard', 'Push off the wall and glide 3 m']),
+    st('Swim', addDays(TODAY(), 120), ['Swim 10 m freestyle', 'Swim 25 m with 1–2 rests', 'Swim 25 m without stopping'])]),
   COOK_GOAL(),
-  g('life', 'Monthly budget + save every fortnight (edit me: amount)', 'A written budget, and the same amount saved 4 fortnights in a row.', '2027-02-28',
-    'Less money stress before the 6 Jan trip and the new visa.', [
-    st('Know my numbers', '2026-12-15', ['Write last month: income, rent, food, phone, transport', 'Pick a savings amount per fortnight that is realistic']),
-    st('Keep it going', '2027-02-28', ['Set an automatic transfer on payday', 'Check it on the monthly bank check (Routines)'])]),
+  g('life', 'Monthly budget + save every fortnight (edit me: amount)', 'A written budget, and the same amount saved 4 fortnights in a row.', addDays(TODAY(), 90),
+    'Less money stress.', [
+    st('Know my numbers', addDays(TODAY(), 14), ['Write last month: income, rent, food, phone, transport', 'Pick a savings amount per fortnight that is realistic']),
+    st('Keep it going', addDays(TODAY(), 90), ['Set an automatic transfer on payday', 'Check it on the monthly bank check (Routines)'])]),
 ];
 // Routines: real chores and checks. Water is a daily habit; skin care has its own page (skin.js). "edit me" = change to the real one.
-const SEED_ROUTINES = () => [
+const SEED_ROUTINES = () => (window.PRIVATE_SEED?.routines || [
   ['d', 'Fill my water bottle in the morning and finish it by dinner'],
   ['d', 'Kitchen reset: dishes done, bench wiped (10 min)'],
-  ['w', 'Monday 20-min job check: SEEK, Ethical Jobs, CDU Careers + log side-job hours'],
+  ['w', 'Monday 20-min job check + log side-job hours'],
   ['w', 'Wash bed sheets + pillowcases (edit me: my day)'],
   ['w', 'Laundry: clothes + towels'],
   ['w', 'Pick 3 dinners in Kitchen, then shop for them'],
@@ -245,19 +234,11 @@ const SEED_ROUTINES = () => [
   ['m', 'Phone bill + bank check: what came in, what went out'],
   ['m', 'Write down all side-job income for tax'],
   ['m', 'Check work hours stayed under 48 a fortnight in term'],
-  ['m', 'Check visa + OSHC dates (both end 15 Mar 2027)'],
+  ['m', 'Check ID, insurance and permit dates'],
   ['m', 'Clean the fridge, throw out old food'],
   ['m', 'Download a Growth Journal backup'],
-].map(([f, t]) => ({id: uid(), f, t}));
+]).map(([f, t]) => ({id: uid(), f, t}));
 const MAX_FOCUS = 3;
-const PATCHES = [ // [goal title starts with, step text] added once to saved data, at the top of its first stage
-  ['Keep my student visa', 'Enrol in my CDU units for next semester (deadline + link: check the CDU enrolment email)'],
-];
-function patch(s) {
-  for (const [t, step] of PATCHES) { const g = s.goals.find(g => (g.title || '').startsWith(t));
-    if (g?.stages[0] && !g.stages.some(x => x.steps.some(y => y.t === step))) g.stages[0].steps.unshift({id: uid(), t: step, done: false}); }
-  return s;
-}
 function ensureFocus(s) { // first time: focus = main job, visa/OSHC, side jobs; the rest parked
   if (s.goals.some(x => 'focus' in x)) return s;
   const pick = [s.goals.find(x => x.tool === 'main'), s.goals.find(x => x.area === 'life'), s.goals.find(x => x.tool === 'side')];
@@ -278,24 +259,22 @@ function addPlans(s) {
   s.plansAdded = 1;
   return s;
 }
-const SEED = () => addSkin(addPlans(ensureFocus({v: 4, theme: 'light', goals: SEED_GOALS(), routines: SEED_ROUTINES(), done: {}, days: {}, myJobs: [], hours: {}, cooked: [], cookGoal: 8,
-  jobs: {'Banyan House (AOD rehab), EOI': {s: 'Applied', at: '2026-11-28'}}})));
+const PS = window.PRIVATE_SEED; // laptop only (notes/seed-private.js); online = the generic seed
+const SEED = () => addInbox(addSkin(addPlans(ensureFocus({v: 4, theme: 'light', goals: PS ? PS.goals(g, st, COOK_GOAL) : SEED_GOALS(), routines: SEED_ROUTINES(), done: {}, days: {}, myJobs: [], hours: {}, cooked: [], cookGoal: 8,
+  jobs: {...PS?.jobs}}))));
 
 // v1 → v4: keep diary pages, moods and theme; v1 tracks/habits were the unrealistic examples, so they are replaced.
 // v2 → v4: keep everything; link the job tracks to their boards, add the cooking track, then the v4 plans.
 // v3 → v4: keep everything; attach weekly plans (addPlans). Saved CV texts (S.cv) and job copies (S.docs) are kept as they are.
 function fromAny(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.goals)) return null;
-  if (d.v === 3 || d.v === 4) return patch(addSkin(addPlans(ensureFocus({...SEED(), ...d, v: 4, plansAdded: d.plansAdded, skinAdded: d.skinAdded}))));
+  if (d.v === 3 || d.v === 4) return addInbox(addSkin(addPlans(ensureFocus({...SEED(), ...d, v: 4, plansAdded: d.plansAdded, skinAdded: d.skinAdded, inboxAdded: d.inboxAdded}))));
   if (d.v !== 2) return {...SEED(), theme: d.theme || 'light', days: d.days || {}};
-  const s = {...SEED(), ...d, v: 4, plansAdded: 0, skinAdded: 0, goals: d.goals.map(x => ({...x}))};
+  const s = {...SEED(), ...d, v: 4, plansAdded: 0, skinAdded: 0, inboxAdded: 0, goals: d.goals.map(x => ({...x}))};
   for (const t of ['main', 'side']) { const x = s.goals.find(x => x.area === t); if (x) x.tool = t; }
   s.goals.push(COOK_GOAL());
-  return patch(addSkin(addPlans(ensureFocus(s))));
+  return addInbox(addSkin(addPlans(ensureFocus(s))));
 }
-let S;
-try { S = fromAny(JSON.parse(localStorage.getItem(KEY))) || fromAny(JSON.parse(localStorage.getItem(OLDKEY))) || SEED(); } catch { S = SEED(); }
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 
 // ---------- dates ----------
 const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -312,6 +291,11 @@ const daysTo = s => Math.round((new Date(s + 'T12:00') - new Date(TODAY() + 'T12
 const nice = s => s ? new Date(s + 'T12:00').toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) : '';
 const when = s => { if (!s || s.startsWith('9999')) return ''; const n = daysTo(s); return n < 0 ? `was due ${nice(s)}` : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `by ${nice(s)} · ${n} days`; };
 const isDone = r => !!S.done[r.f + ':' + periodKey(r.f, TODAY()) + ':' + r.id];
+
+// load after the date helpers: the generic seed uses them
+let S;
+try { S = fromAny(JSON.parse(localStorage.getItem(KEY))) || fromAny(JSON.parse(localStorage.getItem(OLDKEY))) || SEED(); } catch { S = SEED(); }
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 
 // ---------- helpers ----------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -439,6 +423,7 @@ function vToday() {
     <div class="btns"><button class="btn" data-act="step" data-id="${first.step.id}">Done ✓</button>${timerBtn('next', 10)}<button class="btn ghost" data-act="opengoal" data-id="${first.g.id}">See the track</button></div>
     <p class="muted" data-tmsg="next" style="color:inherit;margin:6px 0 0" aria-live="polite">${tm.key === 'next' ? 'Just this one thing. Stop when the timer ends if you want.' : ''}</p>`
     : `<p>All tracks done. Write in your diary 🌸</p>`}</div>
+  ${inboxToday()}
   ${practices().length ? `<div class="card"><h3>Today's practice</h3>${practices().map(g => `<div class="prac">${planCard(g)}</div>`).join('')}${bodyToday()}</div>` : bodyToday() ? `<div class="card">${bodyToday()}</div>` : ''}
   <div class="card"><h3>Coming up</h3>
     ${checkins.map(([g, n]) => `<button class="row" data-act="jobopen" data-id="${g.tool}" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:10px 4px;min-height:48px;cursor:pointer;border-bottom:1px dashed var(--line)">
@@ -592,7 +577,8 @@ function vDiary() {
   const pr = PROMPTS[new Date(diaryDate + 'T12:00').getDate() % PROMPTS.length];
   const past = Object.entries(S.days).filter(([k, v]) => v.text && k !== diaryDate).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 30);
   const long = new Date(diaryDate + 'T12:00').toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
-  return `<div class="card"><div class="row"><button class="x" data-act="day" data-id="-1" aria-label="Day before">‹</button>
+  return `<div class="row" style="justify-content:flex-end"><button class="linkbtn" data-act="sheet" data-id="review">🌿 Weekly review${rvDue() ? ' (due)' : ''}</button><button class="linkbtn" data-act="ibsearch">🔍 Search</button></div>
+  <div class="card"><div class="row"><button class="x" data-act="day" data-id="-1" aria-label="Day before">‹</button>
     <h2 class="grow" style="text-align:center;margin:0">${long}</h2><button class="x" data-act="day" data-id="1" aria-label="Next day">›</button></div>
     <div class="moods" style="margin:10px 0">${MOODS.map((m, i) => `<button data-act="mood" data-id="${i}" class="${day.mood === i ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join('')}</div>
     <p class="cheer">${pr}</p>
@@ -603,7 +589,8 @@ function vDiary() {
 }
 
 function vBackup() {
-  return `<div class="card"><h3>Keep a backup</h3><p class="muted">Everything lives only in this browser. Save a backup file now and then (and before clearing your browser).</p>
+  return `<div class="card"><h3>Keep a backup</h3><p class="muted">Everything lives only in this browser: diary, tracks, inbox, weekly reviews, CV text and skin photos. One file covers it all. Save one every 2 weeks (and before clearing your browser or changing phone).</p>
+    <p><b>Last backup: ${S.lastBackup ? nice(S.lastBackup) + (backupDue() ? ' (over 2 weeks ago)' : ' ✓') : 'never'}</b></p>
     <button class="btn" data-act="export">Download backup</button></div>
   <div class="card"><h3>Bring back a backup</h3><p class="muted">This replaces what is here now. Old v1 backups bring back your diary pages and moods only; their example tracks and habits are replaced by the new realistic ones.</p>
     <input type="file" id="imp" accept=".json,application/json"></div>
@@ -635,15 +622,16 @@ function render() {
   document.getElementById('nav').innerHTML = Object.entries(VIEWS).map(([k, [ic, n]]) => `<button class="${k === view ? 'on' : ''}" data-act="go" data-id="${k}"><b>${ic}</b>${n}</button>`).join('');
   document.getElementById('app').innerHTML = ({today: vToday, tracks: vTracks, routines: vRoutines, diary: vDiary, backup: vBackup}[view] || vToday)();
   const sh = document.getElementById('sheet'), body = sh.querySelector('.sbody'), top = body?.scrollTop || 0;
-  const pg = sheet?.startsWith('plan:') && S.goals.find(x => x.id === sheet.slice(5) && x.plan), gp = sheet?.startsWith('gym:') && GYM[sheet.slice(4)] && sheet.slice(4);
+  const XS = IB_SHEETS[sheet], pg = sheet?.startsWith('plan:') && S.goals.find(x => x.id === sheet.slice(5) && x.plan), gp = sheet?.startsWith('gym:') && GYM[sheet.slice(4)] && sheet.slice(4);
   if (sheet?.startsWith('plan:') && !pg || sheet?.startsWith('gym:') && !gp) sheet = null; // plan was removed
   sh.hidden = !sheet; document.body.style.overflow = sheet ? 'hidden' : '';
-  sh.innerHTML = sheet ? `<div class="spanel" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shead"><h2 id="sh-t" class="grow">${pg ? esc(planOf(pg).icon + ' ' + planOf(pg).name) : gp ? esc(GYM[gp].n) : sheet === 'skin' ? '🧴 Skin' : sheet === 'kitchen' ? 'Kitchen' : BOARD[sheet].title}</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
-    <div class="sbody">${pg ? vPlan(pg) : gp ? vGym(gp) : sheet === 'skin' ? vSkin() : sheet === 'kitchen' ? vKitchen() : vBoard(sheet)}</div></div>` : '';
+  sh.innerHTML = sheet ? `<div class="spanel" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shead"><h2 id="sh-t" class="grow">${XS ? XS[0] : pg ? esc(planOf(pg).icon + ' ' + planOf(pg).name) : gp ? esc(GYM[gp].n) : sheet === 'skin' ? '🧴 Skin' : sheet === 'kitchen' ? 'Kitchen' : BOARD[sheet].title}</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
+    <div class="sbody">${XS ? XS[1]() : pg ? vPlan(pg) : gp ? vGym(gp) : sheet === 'skin' ? vSkin() : sheet === 'kitchen' ? vKitchen() : vBoard(sheet)}</div></div>` : '';
   if (sheet) sh.querySelector('.sbody').scrollTop = sheet === lastSheet ? top : 0; // keep place in the list after a tap; a new pop-up starts at the top
   lastSheet = sheet;
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.bar i').forEach(el => { el.style.width = el.dataset.w + '%'; lastW[el.dataset.k] = el.dataset.w; })));
 }
+const stepDone = (x, v) => { x.done = v; if (v) x.at = TODAY(); else delete x.at; }; // the date feeds the weekly review
 const findStep = id => { for (const g of S.goals) for (const s of g.stages) { const x = s.steps.find(x => x.id === id); if (x) return {g, s, x}; } };
 const findStage = id => { for (const g of S.goals) { const s = g.stages.find(s => s.id === id); if (s) return {g, s}; } };
 const setDay = (k, patch) => S.days[k] = {...S.days[k], ...patch};
@@ -657,7 +645,7 @@ document.addEventListener('click', e => {
   const A = {
     go: () => { view = id; sheet = null; window.scrollTo(0, 0); },
     routine: () => { const r = S.routines.find(r => r.id === id), k = r.f + ':' + periodKey(r.f, TODAY()) + ':' + id; S.done[k] ? delete S.done[k] : S.done[k] = 1; },
-    step: () => { const f = findStep(id); f.x.done = !f.x.done; },
+    step: () => { const f = findStep(id); stepDone(f.x, !f.x.done); },
     jobopen: () => { view = 'tracks'; areaFilter = 'all'; openGoal = null; sheetFrom = null; sheet = id; window.scrollTo(0, 0); },
     opengoal: () => { view = 'tracks'; areaFilter = 'all'; openGoal = id; },
     mood: () => setDay(view === 'diary' ? diaryDate : TODAY(), {mood: +id}),
@@ -702,10 +690,11 @@ document.addEventListener('click', e => {
     cooked: () => { if (!S.cooked.some(c => c.id === id && c.d === TODAY())) S.cooked.push({id, d: TODAY()}); openDish = id; },
     day: () => { diaryDate = addDays(diaryDate, +id); },
     gotoday: () => { diaryDate = id; window.scrollTo(0, 0); },
-    export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'})); a.download = `growth-journal-${TODAY()}.json`; a.click(); return true; },
+    export: () => { S.lastBackup = TODAY(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'})); a.download = `growth-journal-${TODAY()}.json`; a.click(); },
     reset: () => { if (confirm('Clear everything? Download a backup first if you want to keep it.')) S = SEED(); },
     ...xActs(id, el),
     ...skinActs(id, el),
+    ...ibActs(id, el),
   };
   if (A[act] && !A[act]()) { save(); render(); }
 });
@@ -722,7 +711,8 @@ document.addEventListener('change', e => {
   if (el.type === 'checkbox' && el.dataset.act) {
     const {act, id} = el.dataset;
     if (act === 'routine') { const r = S.routines.find(r => r.id === id), k = r.f + ':' + periodKey(r.f, TODAY()) + ':' + id; el.checked ? S.done[k] = 1 : delete S.done[k]; }
-    if (act === 'step') findStep(id).x.done = el.checked;
+    if (act === 'step') stepDone(findStep(id).x, el.checked);
+    if (act === 'ibdone') ibToggle(id);
     save(); render();
   }
   if (f === 'area') { S.goals.find(g => g.id === el.dataset.id).area = el.value; save(); render(); }
@@ -750,6 +740,7 @@ document.addEventListener('input', e => { // typing saves without re-rendering, 
       else if (d.tasks[0]) { d.tasks[0].url = /^https?:\/\//.test(v) ? v : ''; d.tasks[0].link = 'Open'; }
     }
   }
+  else if (/^(ib|cap|rv):/.test(f)) { if (ibInput(el, f)) { save(); render(); return; } }
   else S.goals.find(g => g.id === id)[f] = el.value;
   save();
 });
@@ -758,6 +749,7 @@ document.addEventListener('keydown', e => {
   const t = el.value.trim(), id = el.dataset.id;
   if (el.dataset.enter === 'addstep') findStage(id).s.steps.push({id: uid(), t, done: false});
   if (el.dataset.enter === 'addstage') S.goals.find(g => g.id === id).stages.push(st(t, '', []));
+  if (el.dataset.enter === 'capture') capSave();
   if (el.dataset.enter === 'addroutine') S.routines.push({id: uid(), f: id, t});
   save(); render();
   document.querySelector(`[data-enter="${el.dataset.enter}"][data-id="${id}"]`)?.focus();
@@ -789,8 +781,6 @@ if (location.hash === '#selftest') {
   ok(hashtag({vi: 'Cá kho tộ'}) === 'cakhoto' && hashtag({vi: 'Đậu hũ'}) === 'dauhu', 'reel hashtag');
   const sd = SEED(); ok(sd.goals.filter(x => x.focus).length === 3, 'seed has 3 focus tracks');
   ok(fromAny({v: 3, goals: [{id: 'a', tool: 'main', stages: []}, {id: 'b', area: 'skills', stages: []}], routines: [], days: {}}).goals[1].focus === false, 'v3 data gets focus flags');
-  const pv = fromAny({v: 3, goals: [{id: 'a', title: 'Keep my student visa x', area: 'life', stages: [{id: 's', t: 'x', steps: []}]}], routines: [], days: {}});
-  ok(pv.goals[0].stages[0].steps.length === 1 && fromAny(pv).goals[0].stages[0].steps.length === 1, 'enrol step added once to saved data');
   // v4 skill plans
   const v3 = {v: 3, goals: [{id: 'i', title: 'IELTS: from 6.5 to band 8', area: 'skills', focus: false, stages: [{id: 's1', t: 'x', steps: [{id: 'p1', t: 'done one', done: true}, {id: 'p2', t: 'next one', done: false}]}]},
     {id: 'w', title: 'Swim 25 m', area: 'skills', focus: true, stages: []}], routines: [], days: {'2026-12-01': {text: 'kept'}}, jobs: {}, cv: {cv: 'x', cl: 'y'}, docs: {J: {cv: '<p>a</p>'}}};
@@ -833,6 +823,7 @@ if (location.hash === '#selftest') {
   ok(/past tense \(2×\)/.test(ws) && /One fix for next week/.test(ws) && /Mon \(Part 2/.test(ws) && /clear paragraphs/.test(ws), 'English summary: repeats counted, one fix mapped to a day, strength example');
   S = S0;
   skinTest(ok);
+  inboxTest(ok);
   console.log('selftest done');
 }
 render();

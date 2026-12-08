@@ -33,7 +33,7 @@ const rot = (arr, f) => arr.map(f); // one task per item; the week picks which o
 
 const PLANS = {
   english: {name: 'English: IELTS 8–8.5', short: 'English', icon: '✎', target: 5, match: /IELTS/i,
-    note: 'From 6.5 to 8–8.5. Every task is at band 8 level and timed: academic words, complex sentences, real test time. Sunday you log your bands.',
+    note: 'Aim: 8–8.5. Every task is at band 8 level and timed: academic words, complex sentences, real test time. Sunday you log your bands.',
     links: [['British Council IELTS Ready (free prep)', LINKS.bc], ['IDP free practice tests', LINKS.idp], ['IELTS.org official sample questions', LINKS.org], ['Cambridge Write & Improve (free essay feedback)', LINKS.wi], ['IELTS Liz (free lessons, model answers)', LINKS.lizW], ['E2 IELTS (YouTube)', LINKS.e2]],
     days: [
       {d: 'Speaking', tasks: rot(CUE, c => ({t: `Part 2: talk 2 min about ${c}. 1 min to plan, record it, listen back, then re-record once with fewer pauses and 2 linking phrases. Compare with a band 8 model.`, min: 20, url: LINKS.liz2, link: 'IELTS Liz Part 2'}))},
