@@ -2,6 +2,22 @@
 // weekly summary, and the Ask Muse button. Loaded before the main script; everything here runs only when called.
 // PRIVACY: body data (S.body) and English feedback (plan.fb) live only in this browser, like ticks and the CV.
 
+// ---------- infographic helpers (for fixed advice that doesn't change): icon tiles, step flow, skip → do instead ----------
+const igTiles = items => `<div class="ig">${items.map(([ic, t, short, more]) => more
+  ? `<details class="igt"><summary><span class="igi" aria-hidden="true">${ic}</span><b>${esc(t)}</b><span class="muted">${esc(short)}</span><span class="igm">more ▾</span></summary><p class="muted">${esc(more)}</p></details>`
+  : `<div class="igt"><span class="igi" aria-hidden="true">${ic}</span><b>${esc(t)}</b><span class="muted">${esc(short)}</span></div>`).join('')}</div>`;
+const igFlow = (label, steps, sep = '→', c = 'var(--cook)') => `<div>${label ? `<b class="muted">${label}</b>` : ''}<div class="flw" style="--c:${c}">${steps.map(([ic, t, ask]) =>
+  `<span class="fst ${ask ? 'ask' : ''}"><span aria-hidden="true">${ic}</span>${esc(t)}</span>`).join(`<span class="arr" aria-hidden="true">${sep}</span>`)}</div></div>`;
+// poster = title banner + illustrated panels + footer (like an infographic you'd find online); pc = poster colour
+const poster = (kick, title, body, pc = 'var(--cook)', foot = '') => `<section class="poster" style="--pc:${pc}"><div class="ph"><div class="kick">${kick}</div><h3>${title}</h3></div>
+  <div class="pb">${body}</div>${foot ? `<div class="pf">${foot}</div>` : ''}</section>`;
+const igSwap = items => `<div class="ig">${items.map(([ic, t, skip, instead]) => `<div class="igt"><span class="igi" aria-hidden="true">${ic}</span><b>${esc(t)}</b>
+  <span class="igno">✕ ${esc(skip)}</span><span class="igyes">✓ ${esc(instead)}</span></div>`).join('')}</div>`;
+const GYM_FACTS = [['🎯', 'No spot-reducing', 'Ab work = stronger core, not a smaller belly.'], ['🧘', 'Stretching won\'t shrink muscle', 'It helps flexibility and recovery.'], ['💪', 'Light weights don\'t bulk', 'Bulk needs heavy loads + extra food + years.']];
+const GYM_MYTHS = ['Sit-ups burn belly fat', 'Stretching shrinks muscle', 'Weights make women bulky'];
+const GYM_WORRY_IC = ['🦵', '⌛', '🏋️', '💪', '🚺'];
+const GYM_FORMULA_IG = [['🪶', 'Light weights'], ['🔁', 'More reps'], ['↕️', 'Full range'], ['🚶', 'Low-impact cardio'], ['🧘', 'Stretch after'], ['🍲', 'Food + sleep']];
+
 // ---------- gym: toolbar + body-part pop-up ----------
 const GYM_ORDER = ['belly', 'face', 'legs', 'arms', 'glutes', 'back', 'full', 'stretch'];
 const gymGoal = () => S.goals.find(x => x.plan?.kind === 'gym');
@@ -9,10 +25,9 @@ const ytFrame = (id, title) => `<div class="vid"><iframe src="https://www.youtub
 const gymBar = () => `<div class="chips">${GYM_ORDER.map(k => `<button class="chip" style="--c:var(--skills)" data-act="sheet" data-id="gym:${k}">${esc(GYM[k].n)}</button>`).join('')}</div>`;
 function gymTop() { // the gym intro: toolbar, ground rules (shown once, here), what to avoid, then the Body card
   return `<div class="card"><h3>Body parts: videos, notes, food</h3><p class="muted">Tap one. Free videos, no login.</p>${gymBar()}</div>
-  <div class="card"><h3>Ground rules</h3>${GYM_RULES.map(([b, t]) => `<p><b>${esc(b)}</b> ${esc(t)}</p>`).join('')}
-    <details><summary class="row" style="cursor:pointer;min-height:44px"><span class="grow">What women often want to avoid, and what to do instead</span><span class="muted">tap</span></summary>
-    ${GYM_WORRIES.map(([w, c, d]) => `<div class="wk" style="display:block"><b style="width:auto">${esc(w)}</b><div class="muted">Comes from: ${esc(c)}</div><div>Instead: ${esc(d)}</div></div>`).join('')}
-    <p class="cheer">${esc(GYM_FORMULA)}</p></details></div>
+  ${poster('Gym ground rules', 'Myth vs fact', igTiles(GYM_FACTS.map((f, i) => [f[0], '✕ ' + GYM_MYTHS[i], '✓ ' + f[2], GYM_RULES[i][1]])), 'var(--skills)', 'Tap a panel for the science.')}
+  ${poster('Toned, not bulky', 'Want to avoid a look?', igSwap(GYM_WORRIES.map((w, i) => [GYM_WORRY_IC[i], ...w])), 'var(--study)')}
+  ${poster('The formula', 'How toning really works', igFlow('', GYM_FORMULA_IG, '+', 'var(--skills)'), 'var(--life)', 'No exercise burns fat from one spot.')}
   ${bodyCard()}`;
 }
 function vGym(k) {

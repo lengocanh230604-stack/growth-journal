@@ -6,7 +6,7 @@ const SKIN_STEPS = () => [ // [when, step, note, ask first?]
   ['am', 'Gentle cleanse: lukewarm water + a mild gel cleanser, 30 seconds, pat dry', 'Oily skin still wants gentle: scrubbing and hot water make more oil and more irritation.'],
   ['am', 'Serum', 'The one your doctor okayed. A thin layer.'],
   ['am', 'Acne treatment, the way your doctor said', 'Only the amount, order and time of day your doctor gave you.'],
-  ['am', 'Sun protection before the car', 'Ask which sun product fits a no-cream plan: gel or fluid textures are options to ask about. Plus a hat, sunglasses and a windscreen shade.', 1],
+  ['am', 'Sunscreen on the face before the car', 'A light gel or fluid sunscreen suits oily skin. Plus a hat, sunglasses and a windscreen shade.'],
   ['am', 'Lips: protect from sun and drying', 'A lip product with SPF is an option to ask about.', 1],
   ['pm', 'Wash off the day: gentle cleanse (oil + sun protection)', 'Same mild cleanser, a little longer if you wore sun protection.'],
   ['pm', 'Acne treatment, the way your doctor said', 'Skip this one if your doctor said mornings only.'],
@@ -23,6 +23,7 @@ const SKIN_TIPS = [
   ['One new product at a time', 'Try it for 2 weeks before adding another one, so you know what helped (or what irritated).'],
   ['Sun in the car', 'Side windows still let in UVA. Shade, a hat and a windscreen shade help on long drives. Ask your doctor or pharmacist which sun product suits your plan.'],
   ['Uneven colour', 'Sun makes marks darker and slower to fade, so sun protection is the main help here.'],
+  ['Keep it clean', 'Clean skin is less oily: cleanse morning and night, and rinse with water or blot with a tissue after a hot, sweaty drive. Don\'t scrub.'],
 ];
 const SKIN_Q = { // check-in: [label, options, many?]
   n: ['Breakouts', [['none', 'None'], ['few', 'A few'], ['many', 'Many']]],
@@ -47,12 +48,23 @@ const SKIN_TRIG = [
   ['makeup', 'Heavy makeup', 'Take it off fully at night. Look for "non-comedogenic" (doesn\'t block pores) on the label.'],
   ['rub', 'Mask, helmet or phone on cheek', 'Rubbing and heat on the cheeks can cause spots there. Clean the mask or phone, and use speaker or earphones for long calls.'],
 ];
+const SKIN_TRIG_IG = {sleep: ['😴', 'Same bedtime; night routine early'], stress: ['😣', 'Short routine: cleanse + treatment'], period: ['🩸', 'No new products that week'],
+  sweat: ['🥵', 'Rinse soon after sweating'], touch: ['✋', 'Hands off; wipe your phone'], newprod: ['🧪', 'One at a time, ask first'], nocleanse: ['🌙', '30 seconds still counts'],
+  food: ['🍰', 'Watch your log; no need to cut'], makeup: ['💄', 'Off fully every night'], rub: ['😷', 'Clean mask/phone; use earphones']};
+const SKIN_TIPS_IG = [['🙌', 'Hands off', 'Picking = deeper spots + marks.'], ['📈', 'Spots come and go', 'Judge 4 weeks, not one morning.'], ['1️⃣', 'One new product at a time', 'Give it 2 weeks.'],
+  ['🚗', 'Sun in the car', 'Windows let UVA in: shade + hat.'], ['🎨', 'Uneven colour', 'Sun makes marks darker.'], ['🧼', 'Keep it clean', 'Rinse or blot after sweaty drives.']];
+const SKIN_GUIDE_IC = ['🫧', '💧', '🎯', '☀️', '🌵'];
+const SKIN_GUIDE_SHORT = ['Gentle twice a day; over-washing = more oil.', 'Light hydration, no clogging.', 'Works over 6–12 weeks.', 'Stops marks darkening.', 'Treat gently, don\'t skip.'];
+const SKIN_FLOW = [[/cleanse|wash/i, '🫧', 'Cleanse'], [/lip/i, '👄', 'Lips'], [/dry spot/i, '🌵', 'Dry spots'], [/pillow/i, '🛏', 'Pillowcase'], [/phone/i, '📱', 'Wipe phone'],
+  [/towel/i, '🧺', 'Towel + brushes'], [/exfol/i, '✨', 'Exfoliate'], [/sun/i, '☀️', 'Sunscreen'], [/serum/i, '💧', 'Serum'], [/acne|treat/i, '🎯', 'Acne treatment']];
+const SKIN_FLOW_IC = t => (SKIN_FLOW.find(([r]) => r.test(t)) || [0, '•'])[1];
+const skShort = t => (SKIN_FLOW.find(([r]) => r.test(t)) || [0, 0, t.split(/[:(,]/)[0].trim()])[2];
 SKIN_Q.tr = ['Anything today? (optional)', SKIN_TRIG.map(([k, n]) => [k, n]), 1];
 const SKIN_GUIDE = [ // recommended routine: [step, why, product type to look for, ask first?]
   ['Gentle cleanse, morning and night', 'Removes oil, sweat and sun product without stripping. Over-washing makes oily skin oilier and dry spots drier.', 'Mild gel cleanser, fragrance-free, "non-comedogenic".'],
   ['Serum', 'Light hydration that doesn\'t clog pores; fits a no-cream plan.', 'The serum your doctor okayed (hydrating types are often water-based).'],
-  ['Acne treatment', 'Works on closed spots under the skin over weeks, not days. Most need 6–12 weeks to show.', 'Exactly what your doctor gave you.', 1],
-  ['Sun protection', 'Sun darkens marks (uneven colour) and can irritate skin on treatment. Car windows don\'t block all UV.', 'Gel or fluid sun products are options to ask about; plus hat, sunglasses, windscreen shade.', 1],
+  ['Acne treatment', 'Works on closed spots under the skin over weeks, not days. Most need 6–12 weeks to show.', 'Exactly what your doctor gave you, morning and night.'],
+  ['Sunscreen (face)', 'Your doctor\'s advice. Sun darkens marks (uneven colour) and can irritate skin on treatment. Car windows don\'t block all UV.', 'A light gel or fluid sunscreen for oily skin, "non-comedogenic"; plus hat, sunglasses, windscreen shade.'],
   ['Dry spots (chin, eyes, lips)', 'Dry spots can sit next to oily areas. Treat them gently instead of skipping cleansing.', 'An extra thin layer of serum; ask about a lip product and what is safe near the eyes.', 1],
 ];
 
@@ -65,7 +77,13 @@ function addSkin(s) {
   s.skinAdded = 1;
   return s;
 }
-const skin = () => (addSkin(S), S.skin);
+function skinPatch(s) { // 8 Dec: doctor okayed face sunscreen → that step no longer needs "ask first" (saved data too)
+  if (!s.skin || s.skin.v >= 2) return s;
+  const x = s.skin.steps.find(x => x.t === 'Sun protection before the car');
+  if (x) { Object.assign(x, {t: 'Sunscreen on the face before the car', note: 'A light gel or fluid sunscreen suits oily skin. Plus a hat, sunglasses and a windscreen shade.'}); delete x.ask; }
+  s.skin.v = 2; return s;
+}
+const skin = () => (skinPatch(addSkin(S)), S.skin);
 let skinTab = 'routine', skinDate = null;
 
 // ---------- routine ticks + progress maths ----------
@@ -164,8 +182,8 @@ function vSkin() {
 function skRoutine() {
   const NAMES = {am: ['☀︎ Morning', 'resets every day'], pm: ['☾ Night', 'resets every day'], w: ['Weekly', 'resets every Monday']};
   const row = x => tick('skinstep', x.id, skDone(x), x.t, 'var(--cook)', `<button class="x" data-act="skstepdel" data-id="${x.id}" aria-label="Remove step">✕</button>`)
-    + (x.note || x.ask ? `<div class="muted" style="margin:-4px 0 8px 38px">${esc(x.note)}${x.ask ? ` <span class="tag" style="--c:var(--life)">${SKIN_ASK}</span>` : ''}</div>` : '');
-  return `<div class="card"><p style="margin:0">Set up for a <b>no-cream plan</b>: gentle cleanse, serum, and the acne treatment the way your doctor said. Steps with a yellow tag: ${SKIN_ASK.toLowerCase()}</p></div>
+    + (x.ask ? `<div style="margin:-4px 0 8px 38px"><span class="tag" style="--c:var(--life)">ask doctor / pharmacist first</span></div>` : '');
+  return `<div class="card row wrap"><span class="grow">🚫🧴 <b>No-cream plan</b>: cleanse · serum · treatment as your doctor said.</span><button class="linkbtn" data-act="skintab" data-id="guide">Why each step ›</button></div>
   ${Object.keys(NAMES).map(f => { const L = skSteps(f), d = L.filter(x => skDone(x)).length;
     return `<div class="card"><div class="row"><h3 class="grow">${NAMES[f][0]}</h3><span class="muted">${d}/${L.length} · ${NAMES[f][1]}</span></div>
     ${bar('sk-' + f, pct(d, L.length), 'var(--cook)')}${L.map(row).join('')}
@@ -213,11 +231,11 @@ function skTrigView() {
   const row = x => `<div class="wk" style="display:block"><b style="width:auto">${esc(x.n)}</b>: new spots or many within 2 days after <b style="width:auto">${x.a} of ${x.w}</b> times <span class="muted">(other days: ${x.b} of ${x.wo})</span>
     ${x.diff >= 0.25 ? `<div class="muted">${esc(x.tip)}</div>` : ''}</div>`;
   return `<div class="card"><h3>What seems to set off a breakout?</h3>
-    <p class="muted">In the check-in, tick "Anything today?" (bad sleep, stress, period week, sweat…). After a few weeks this shows what came before your flare-ups. Last 8 weeks; each needs 3+ days to show.</p>
+    <p class="muted">Tick "Anything today?" in the check-in. Last 8 weeks · 3+ days each.</p>
     ${T.length ? `${likely.length ? `<p><b>Most likely for you:</b> ${likely.slice(0, 3).map(x => esc(x.n.toLowerCase())).join(', ')}.</p>` : '<p>No clear trigger yet: they all look about the same as other days.</p>'}${T.map(row).join('')}
       <p class="muted">A hint, not proof. Two things that often happen together (stress + bad sleep) can look the same here.</p>`
       : '<p class="muted" style="margin:0">Not enough data yet. Tick "Anything today?" in the check-in for 2–3 weeks.</p>'}</div>
-  <div class="card"><h3>How to avoid common triggers</h3>${SKIN_TRIG.map(([, n, tip]) => `<p><b>${esc(n)}.</b> ${esc(tip)}</p>`).join('')}</div>`;
+  ${poster('Breakout triggers', '10 triggers & how to dodge them', igTiles(SKIN_TRIG.map(([k, n, tip]) => [SKIN_TRIG_IG[k][0], n, SKIN_TRIG_IG[k][1], tip])), 'var(--cook)', 'Tap a panel for the reason.')}`;
 }
 function skMonth() {
   const ym = skYm(), prevYm = skPrevYm(ym), m = skMonthStats(ym), p = skMonthStats(prevYm), top = skTriggers().find(x => x.diff >= 0.25);
@@ -233,11 +251,30 @@ function skMonth() {
     <p class="muted">Thinking about a new product? Ask your doctor or pharmacist, add only one, and give it 2 weeks before judging.</p></div>
   <div class="btns"><button class="btn" data-act="skreviewed">Done for ${name(ym)} ✓</button><button class="btn ghost" data-act="skcopy">Copy for Muse / doctor</button></div>`;
 }
+function skFace() { // simple face map: where Hoai's skin is oily, spotty or dry
+  const z = (x, y, rx, ry, c) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" opacity=".55"/>`;
+  const lab = (x1, y1, x2, y2, t, anchor) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="var(--soft)" stroke-width="1.2"/><text x="${x2 + (anchor === 'end' ? -4 : 4)}" y="${y2 + 4}" font-size="12.5" fill="var(--ink)" text-anchor="${anchor}">${t}</text>`;
+  return `<svg viewBox="-30 0 400 290" role="img" aria-label="Face map: oily forehead and nose with blackheads, closed spots on the cheeks, dry chin, dry around the eyes and lips" style="width:100%;max-width:420px;display:block;margin:0 auto">
+    <path d="M120 70 Q170 10 220 70" fill="none" stroke="var(--ink)" stroke-width="2" opacity=".35"/>
+    <ellipse cx="170" cy="150" rx="78" ry="104" fill="color-mix(in srgb,var(--side) 40%,var(--card))" stroke="var(--ink)" stroke-opacity=".35" stroke-width="2"/>
+    ${z(170, 82, 52, 20, '#f6c76a')}${z(170, 150, 14, 30, '#f6c76a')}${z(125, 170, 24, 22, '#f29aac')}${z(215, 170, 24, 22, '#f29aac')}${z(170, 232, 26, 14, '#9cc8ec')}
+    ${z(142, 132, 17, 9, '#9cc8ec')}${z(198, 132, 17, 9, '#9cc8ec')}${z(170, 206, 20, 8, '#9cc8ec')}
+    <circle cx="142" cy="130" r="4" fill="var(--ink)" opacity=".6"/><circle cx="198" cy="130" r="4" fill="var(--ink)" opacity=".6"/>
+    <path d="M170 136 L164 166 Q170 170 176 166" fill="none" stroke="var(--ink)" stroke-opacity=".45" stroke-width="1.6"/>
+    <path d="M156 206 Q170 214 184 206" fill="none" stroke="#c9707f" stroke-width="3" stroke-linecap="round"/>
+    ${[[118, 165], [128, 176], [132, 162], [210, 166], [222, 176], [214, 180]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#d96b80"/>`).join('')}
+    ${[[166, 158], [174, 160], [170, 164]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="var(--ink)"/>`).join('')}
+    ${lab(205, 74, 255, 40, 'Oily forehead', 'start')}${lab(178, 158, 262, 118, 'Oily nose', 'start')}${lab(232, 180, 262, 206, 'Cheek spots', 'start')}
+    ${lab(128, 128, 82, 100, 'Dry eyes', 'end')}${lab(156, 208, 82, 214, 'Dry lips', 'end')}${lab(160, 238, 92, 262, 'Dry chin', 'end')}
+  </svg><div class="flw" style="justify-content:center"><span class="fst" style="--c:#f6c76a">oily</span><span class="fst" style="--c:#f29aac">spots</span><span class="fst" style="--c:#9cc8ec">dry</span></div>`;
+}
 function skGuide() {
-  return `<div class="card"><h3>Recommended routine for your skin</h3><p class="muted">Oily with closed spots, dry spots on chin, eyes and lips, uneven colour, sun in the car, and a no-cream plan from your doctor.</p>
-    ${SKIN_GUIDE.map(([t, why, type, ask]) => `<div class="wk" style="display:block"><b style="width:auto">${esc(t)}</b>${ask ? ` <span class="tag" style="--c:var(--life)">ask first</span>` : ''}<div>${esc(why)}</div><div class="muted">Look for: ${esc(type)}</div></div>`).join('')}</div>
-  <div class="card"><h3>Tips to avoid trouble</h3>${SKIN_TIPS.map(([b, t]) => `<p><b>${esc(b)}.</b> ${esc(t)}</p>`).join('')}
-    <p><b>See your doctor if</b> spots get painful, deep or start to scar, the treatment burns or peels a lot, or nothing changes after 3 months.</p></div>`;
+  const flow = f => skSteps(f).map(x => [SKIN_FLOW_IC(x.t), skShort(x.t), x.ask]);
+  return poster('My skin plan', 'Your skin, mapped', skFace(), 'var(--cook)')
+  + poster('No-cream plan', 'Your daily routine', `${igFlow('☀︎ Morning', flow('am'))}${igFlow('☾ Night', flow('pm'))}${igFlow('Every week', flow('w'), '·')}`, 'var(--study)', '<span class="fst ask" style="display:inline-flex">yellow</span> = ask your doctor or pharmacist first')
+  + poster('Why it works', 'Each step, in one line', igTiles(SKIN_GUIDE.map(([t, why, type, ask], i) => [SKIN_GUIDE_IC[i], t + (ask ? ' ⚠︎' : ''), SKIN_GUIDE_SHORT[i], why + ' Look for: ' + type])), 'var(--skills)', 'Tap a panel for what to look for.')
+  + poster('Good habits', 'Avoid trouble', igTiles(SKIN_TIPS_IG.map((x, i) => [...x, SKIN_TIPS[i][1]])), 'var(--life)',
+    '🩺 <b>See your doctor</b> if spots get painful, deep or scar, the treatment burns, or nothing changes after 3 months.');
 }
 function skProducts() {
   const P = skin().products, steps = skin().steps.filter(x => x.f !== 'w');
@@ -341,5 +378,8 @@ function skinTest(ok) {
   ok(tips.some(x => /Worse/.test(x[0])) && tips.some(x => /slept/.test(x[0])) && tips.some(x => /Calm/.test(x[0])) && tips.some(x => /easier/.test(x[0])), 'skin: monthly tips follow the data');
   ok(skReviewDue() && (S.skin.reviewed = skYm(), !skReviewDue()), 'skin: monthly review due until marked done');
   ok(!SKIN_GUIDE.concat(SKIN_TRIG).some(x => /\bcream\b(?! plan)/i.test(x.join(' ').replace(/no-cream|non-cream/g, ''))), 'skin: guide + trigger tips suggest no creams');
+  ok(SKIN_TRIG.every(([k]) => SKIN_TRIG_IG[k]) && SKIN_GUIDE.length === SKIN_GUIDE_IC.length && SKIN_GUIDE.length === SKIN_GUIDE_SHORT.length && SKIN_TIPS.length === SKIN_TIPS_IG.length, 'skin: every tip has its infographic tile');
+  ok(SKIN_STEPS().every(x => SKIN_FLOW_IC(x.t) !== '•') && SKIN_FLOW_IC(SKIN_STEPS()[0].t) === '🫧' && SKIN_FLOW_IC(SKIN_STEPS()[4].t) === '👄', 'skin: every default step has the right icon');
+  const sp = skinPatch({skin: {steps: [{id: 'a', f: 'am', t: 'Sun protection before the car', ask: 1}]}}); ok(sp.skin.steps[0].t.startsWith('Sunscreen') && !sp.skin.steps[0].ask && sp.skin.v === 2, 'skin: old sun step updated (doctor okayed face sunscreen)');
   S = S0;
 }

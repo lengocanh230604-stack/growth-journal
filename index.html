@@ -100,6 +100,21 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 .wk{display:flex;gap:10px;padding:7px 4px;border-bottom:1px dashed var(--line);font-size:.92rem}.wk:last-child{border-bottom:0}
 .wk b{width:34px;flex:none;font-weight:600}.wk.now{background:color-mix(in srgb,var(--accent) 18%,transparent);border-radius:8px}
 .skdots{display:grid;grid-template-columns:repeat(28,1fr);gap:3px}.skdots i{width:auto;height:24px;border-radius:4px}.sknew{outline:2.5px solid var(--ink);outline-offset:-2.5px}
+.ig{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.igt{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:3px;align-content:start;font-size:.92rem}
+.igt summary{list-style:none;cursor:pointer;display:grid;gap:3px;min-height:44px}.igt summary::-webkit-details-marker{display:none}
+.igt p{margin:6px 0 0;font-size:.85rem}.igi{font-size:1.7rem;line-height:1.1}.igm{font-size:.75rem;color:var(--soft)}.igt[open] .igm{display:none}
+.igno{font-size:.85rem;color:#b5525a}.igyes{font-size:.85rem;color:#3f7d63}
+[data-theme=dark] .igno{color:#f2a7a7}[data-theme=dark] .igyes{color:#9fe0c4}
+.poster{--pc:var(--cook);border-radius:22px;overflow:hidden;margin:14px 0;border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 70%,var(--card)) 0,color-mix(in srgb,var(--pc) 22%,var(--card)) 90px,var(--card) 70%)}
+.ph{padding:18px 16px 10px;text-align:center}.ph h3{font-size:1.45rem;margin:2px 0 0}.kick{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);opacity:.65}
+.pb{padding:4px 12px 14px}.pf{font-size:.85rem;color:var(--soft);text-align:center;padding:2px 16px 16px}
+.poster .igt{text-align:center;justify-items:center;background:var(--card);box-shadow:0 2px 8px rgba(60,40,70,.06)}
+.poster .igi{width:58px;height:58px;border-radius:50%;display:grid;place-content:center;font-size:1.9rem;background:color-mix(in srgb,var(--pc) 45%,var(--card));margin-bottom:4px}
+.poster .igt summary{justify-items:center}.poster .flw{justify-content:center}.poster .flw+b,.poster b.muted{display:block;text-align:center}
+.flw{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 10px}
+.fst{display:inline-flex;align-items:center;gap:5px;background:color-mix(in srgb,var(--c,var(--cook)) 45%,var(--card));border-radius:99px;padding:6px 11px;font-size:.88rem}
+.fst.ask{background:color-mix(in srgb,var(--life) 70%,var(--card))}.arr{color:var(--soft)}
 .linkbtn{border:0;background:none;color:var(--soft);text-decoration:underline;font:inherit;font-size:.9rem;cursor:pointer;min-height:44px;padding:0 4px}
 /* v5: gym pop-ups, body tracker, English feedback, Ask Muse */
 .vid{position:relative;padding-top:56.25%;margin-top:8px;border-radius:12px;overflow:hidden;background:var(--line)}.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
