@@ -296,6 +296,7 @@ const isDone = r => !!S.done[r.f + ':' + periodKey(r.f, TODAY()) + ':' + r.id];
 let S;
 try { S = fromAny(JSON.parse(localStorage.getItem(KEY))) || fromAny(JSON.parse(localStorage.getItem(OLDKEY))) || SEED(); } catch { S = SEED(); }
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const AWAY = awayDays(S.lastOpen); S.lastOpen = TODAY(); save(); // for the "welcome back" card
 
 // ---------- helpers ----------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -412,19 +413,23 @@ function vToday() {
     const n = daily.filter(r => S.done['d:' + k + ':' + r.id]).length + (S.days[k]?.text ? 1 : 0);
     return `<i title="${k}" style="background:${n ? `color-mix(in srgb,var(--skills) ${30 + Math.min(1, n / 4) * 70}%,var(--line))` : 'var(--line)'}"></i>`;
   }).join('');
-  return `
-  <div class="card"><h3>How do you feel?</h3><div class="moods">${MOODS.map((m, i) => `<button data-act="mood" data-id="${i}" class="${day.mood === i ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join('')}</div></div>
+  const low = lowDay(t), eve = new Date().getHours() >= 18;
+  return `${welcomeCard(AWAY)}
+  <div class="card"><h3>How do you feel?</h3><div class="moods">${MOODS.map((m, i) => `<button data-act="mood" data-id="${i}" class="${day.mood === i ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join('')}</div>
+    <div class="row wrap" style="margin-top:8px"><span class="muted">Energy (optional)</span><div class="chips">${ENERGY.map((n, i) => `<button class="chip small ${day.energy === i ? 'on' : ''}" style="--c:var(--skills)" data-act="energy" data-id="${i}" aria-pressed="${day.energy === i}">${n}</button>`).join('')}</div></div>
+    ${low ? '<p class="cheer" style="margin:6px 0 0">Low energy day: the minimum counts. The rest is folded away for today.</p>' : ''}</div>
+  ${eve ? `<div class="card"><h3>One thing I'm glad I did today</h3><input type="text" data-f="glad" value="${esc(day.glad)}" placeholder="Small is fine" aria-label="One thing I'm glad I did today"><p class="muted" style="margin:4px 0 0">Saves to today's diary page.</p></div>` : ''}
   <div class="card"><div class="row"><h3 class="grow">Today's routine</h3><span class="muted">${dd}/${daily.length}</span></div>
     ${bar('daily', pct(dd, daily.length), 'var(--skills)')}
     ${daily.map(r => tick('routine', r.id, isDone(r), r.t, 'var(--skills)')).join('')}</div>
-  ${skinToday()}
+  ${low ? '' : skinToday()}
   <div class="card next"><span class="muted" style="color:inherit">Your next step${first ? ' · ' + esc(AREAS[first.g.area]?.[0] || '') : ''}</span>
     ${first ? `<p>${esc(first.step.t)}</p><div class="muted" style="color:inherit">${esc(first.stage.t)} · ${when(due(first))}</div>
     <div class="btns"><button class="btn" data-act="step" data-id="${first.step.id}">Done ✓</button>${timerBtn('next', 10)}<button class="btn ghost" data-act="opengoal" data-id="${first.g.id}">See the track</button></div>
     <p class="muted" data-tmsg="next" style="color:inherit;margin:6px 0 0" aria-live="polite">${tm.key === 'next' ? 'Just this one thing. Stop when the timer ends if you want.' : ''}</p>`
     : `<p>All tracks done. Write in your diary 🌸</p>`}</div>
   ${inboxToday()}
-  ${practices().length ? `<div class="card"><h3>Today's practice</h3>${practices().map(g => `<div class="prac">${planCard(g)}</div>`).join('')}${bodyToday()}</div>` : bodyToday() ? `<div class="card">${bodyToday()}</div>` : ''}
+  ${low ? '' : `${practices().length ? `<div class="card"><h3>Today's practice</h3>${practices().map(g => `<div class="prac">${planCard(g)}</div>`).join('')}${bodyToday()}</div>` : bodyToday() ? `<div class="card">${bodyToday()}</div>` : ''}
   <div class="card"><h3>Coming up</h3>
     ${checkins.map(([g, n]) => `<button class="row" data-act="jobopen" data-id="${g.tool}" style="width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:10px 4px;min-height:48px;cursor:pointer;border-bottom:1px dashed var(--line)">
       <span class="grow">🔒 Personal check-in${nudges.length && g.tool === 'main' ? ' (follow-ups waiting)' : ''}</span><span class="muted">${when(due(n))} ›</span></button>`).join('')}
@@ -433,7 +438,7 @@ function vToday() {
     ${!checkins.length && others.length < 2 ? '<p class="muted">Nothing else waiting.</p>' : ''}</div>
   <div class="card"><div class="row wrap"><div class="grow"><h3>Kitchen</h3><span class="muted">${cookedMonth()} of ${S.cookGoal} different dishes this month</span>${bar('cook', pct(cookedMonth(), S.cookGoal), 'var(--cook)')}</div>
     <button class="btn ghost" data-act="sheet" data-id="kitchen">What can I cook?</button></div></div>
-  <div class="card"><h3>Last 30 days</h3><div class="dots">${dots}</div><p class="cheer">${CHEERS[new Date().getDate() % CHEERS.length]}</p></div>`;
+  <div class="card"><h3>Last 30 days</h3><div class="dots">${dots}</div><p class="cheer">${CHEERS[new Date().getDate() % CHEERS.length]}</p></div>`}`;
 }
 
 function vTracks() {
@@ -577,13 +582,13 @@ function vDiary() {
   const pr = PROMPTS[new Date(diaryDate + 'T12:00').getDate() % PROMPTS.length];
   const past = Object.entries(S.days).filter(([k, v]) => v.text && k !== diaryDate).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 30);
   const long = new Date(diaryDate + 'T12:00').toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long'});
-  return `<div class="row" style="justify-content:flex-end"><button class="linkbtn" data-act="sheet" data-id="review">🌿 Weekly review${rvDue() ? ' (due)' : ''}</button><button class="linkbtn" data-act="ibsearch">🔍 Search</button></div>
+  return `<div class="row" style="justify-content:flex-end"><button class="linkbtn" data-act="sheet" data-id="review">🌿 Weekly review${rvDue() ? ' (due)' : ''}</button><button class="linkbtn" data-act="sheet" data-id="evidence">🌱 My evidence</button><button class="linkbtn" data-act="ibsearch">🔍 Search</button></div>
   <div class="card"><div class="row"><button class="x" data-act="day" data-id="-1" aria-label="Day before">‹</button>
     <h2 class="grow" style="text-align:center;margin:0">${long}</h2><button class="x" data-act="day" data-id="1" aria-label="Next day">›</button></div>
     <div class="moods" style="margin:10px 0">${MOODS.map((m, i) => `<button data-act="mood" data-id="${i}" class="${day.mood === i ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join('')}</div>
     <p class="cheer">${pr}</p>
     <textarea class="diary" data-f="diary" placeholder="Write anything. No one else sees this.">${esc(day.text)}</textarea>
-    <p class="muted">Saves as you type.</p></div>
+    ${day.glad ? `<p class="cheer">Glad I did: ${esc(day.glad)}</p>` : ''}<p class="muted">Saves as you type.</p></div>
   ${past.length ? `<h3>Earlier pages</h3>${past.map(([k, v]) => `<div class="card" style="cursor:pointer" data-act="gotoday" data-id="${k}"><div class="row"><b class="grow">${k}</b><span>${MOODS[v.mood]?.[0] || ''}</span></div>
     <div class="muted">${esc(v.text.slice(0, 120))}${v.text.length > 120 ? '…' : ''}</div></div>`).join('')}` : ''}`;
 }
@@ -726,6 +731,7 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => { // typing saves without re-rendering, so focus stays
   const el = e.target, f = el.dataset.f, id = el.dataset.id; if (!f || f === 'area') return;
   if (f === 'diary') setDay(diaryDate, {text: el.value});
+  else if (f === 'glad') setDay(TODAY(), {glad: el.value});
   else if (f === 'sby') findStage(id).s.by = el.value;
   else if (f === 'hrs') { const wk = periodKey('w', TODAY()); (S.hours[wk] ||= {})[id] = Math.max(0, +el.value || 0); }
   else if (f === 'cookgoal') S.cookGoal = Math.max(1, +el.value || 8);

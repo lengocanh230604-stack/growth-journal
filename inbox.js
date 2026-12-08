@@ -2,8 +2,10 @@
 // a small Today card, a 10-minute weekly review, search, and a backup nudge. No new toolbar tab: Inbox + review are pop-up sheets.
 // Loaded before the main script; everything here runs only when called.
 // PRIVACY: inbox items, learning notes and reviews live only in this browser (S.inbox, S.reviews), like the diary.
-const IB_TYPES = {task: ['☐', 'Task'], wait: ['⏳', 'Waiting for'], idea: ['💡', 'Idea'], learn: ['📚', 'Learning'], note: ['🗒', 'Note']};
-const IB_C = {task: 'var(--study)', wait: 'var(--life)', idea: 'var(--cook)', learn: 'var(--skills)', note: 'var(--main)'};
+const IB_TYPES = {task: ['☐', 'Task'], wait: ['⏳', 'Waiting for'], idea: ['💡', 'Idea'], learn: ['📚', 'Learning'], note: ['🗒', 'Note'], ev: ['🌱', 'Evidence']};
+const IB_C = {task: 'var(--study)', wait: 'var(--life)', idea: 'var(--cook)', learn: 'var(--skills)', note: 'var(--main)', ev: 'var(--accent)'};
+// Evidence of becoming: moments that show growth. Kept out of the Inbox list (nothing to sort); its own sheet from Diary.
+const EV_Q = ['Competence', 'Independence', 'Leadership', 'Emotional maturity', 'Resilience', 'Other'];
 function addInbox(s) { // migration, once per journal
   if (s.inboxAdded) return s;
   s.inbox ||= []; s.reviews ||= {}; s.inboxAdded = 1;
@@ -12,7 +14,8 @@ function addInbox(s) { // migration, once per journal
 let capType = 'task', cap = {}, ibq = '', ibOpenId = null;
 
 // ---------- what needs attention ----------
-const ibOpen = () => (S.inbox || []).filter(x => !x.done);
+const ibOpen = () => (S.inbox || []).filter(x => !x.done && x.type !== 'ev');
+const evList = (wk) => (S.inbox || []).filter(x => x.type === 'ev' && (!wk || periodKey('w', x.at) === wk));
 const ibUrgent = (t = TODAY()) => ibOpen().filter(x => x.type === 'task' && x.due && x.due <= t).sort((a, b) => a.due.localeCompare(b.due));
 const ibStale = (t = TODAY()) => ibOpen().filter(x => x.type === 'wait' && addDays(x.at, 7) <= t);
 const ibReviews = (t = TODAY()) => ibOpen().filter(x => x.type === 'learn' && x.rev && x.rev <= t);
@@ -25,9 +28,10 @@ function capSave(t = TODAY()) { // capture first, sort later: one line + a type 
   const txt = (cap.t || '').trim(); if (!txt) return false;
   const x = {id: uid(), type: capType, t: txt, at: t};
   if (capType === 'learn') { for (const k of ['src', 'take', 'use', 'goal', 'rev']) if (cap[k]) x[k] = cap[k]; }
+  else if (capType === 'ev') x.q = cap.q || EV_Q[0];
   else if (cap.due) x.due = cap.due;
   (S.inbox ||= []).unshift(x);
-  cap = capType === 'learn' ? {rev: addDays(t, 7)} : {};
+  cap = capType === 'learn' ? {rev: addDays(t, 7)} : capType === 'ev' ? {q: x.q} : {};
   return true;
 }
 function ibMove(x, gid) { // becomes a step in the stage the track is working on now
@@ -49,17 +53,29 @@ function inboxToday() {
     ${lines.length > 3 ? `<button class="linkbtn" data-act="sheet" data-id="inbox">+${lines.length - 3} more in the Inbox</button>` : ''}` : ''}${nudges}</div>`;
 }
 
+const awayDays = (last, t = TODAY()) => last ? Math.max(0, Math.round((new Date(t + 'T12:00') - new Date(last + 'T12:00')) / 864e5)) : 0;
+const clearOld = (t = TODAY()) => ibUrgent(t).filter(x => x.due < t).forEach(x => delete x.due); // they stay in the Inbox, undated
+let welcomeOff = false;
+function welcomeCard(n) {
+  if (n < 4 || welcomeOff) return '';
+  const old = ibUrgent().filter(x => x.due < TODAY()).length;
+  return `<div class="card" style="background:color-mix(in srgb,var(--skills) 35%,var(--card))"><h3>Welcome back 🌿</h3><p style="margin:0">You were away ${n} days. That's okay. Pick one thing for today; the rest can wait.</p>
+    <div class="btns">${old ? `<button class="btn ghost" data-act="clearold">Clear ${old} old date${old > 1 ? 's' : ''} (tasks stay in the Inbox)</button>` : ''}<button class="btn" data-act="welcomeok">Okay</button></div></div>`;
+}
+const ENERGY = ['🪫 Low', '🔋 OK', '⚡ Good'];
+const lowDay = (d = TODAY()) => S.days[d]?.energy === 0;
 // ---------- Inbox sheet: capture, search, the list ----------
 const goalSelect = (f, id, v, first) => `<select data-f="${f}" data-id="${id}" aria-label="${first}"><option value="">${first}</option>${S.goals.map(g => `<option value="${g.id}" ${g.id === v ? 'selected' : ''}>${esc(g.title.slice(0, 60))}</option>`).join('')}</select>`;
 const learnFields = (x, p, id) => [['use', 'How I\'ll use it ★ (the important one)'], ['take', 'Key takeaway'], ['src', 'Source (book, video, person)']].map(([k, n]) =>
   `<div class="field"><b>${n}</b><input type="text" data-f="${p}:${k}" data-id="${id}" value="${esc(x[k])}"></div>`).join('')
   + `<div class="field"><b>Linked track (optional)</b>${goalSelect(p + ':goal', id, x.goal, 'No track')}</div>
   <div class="field"><b>Review on</b><input type="date" data-f="${p}:rev" data-id="${id}" value="${esc(x.rev)}"></div>`;
+const evField = (x, p, id) => `<div class="field"><b>What it shows</b><select data-f="${p}:q" data-id="${id}">${EV_Q.map(q => `<option ${q === (x.q || EV_Q[0]) ? 'selected' : ''}>${q}</option>`).join('')}</select></div>`;
 const typeChips = (on, act, pre = '') => `<div class="chips">${Object.entries(IB_TYPES).map(([k, [ic, n]]) => `<button class="chip small ${on === k ? 'on' : ''}" style="--c:${IB_C[k]}" data-act="${act}" data-id="${pre}${k}">${ic} ${n}</button>`).join('')}</div>`;
 function ibMeta(x) {
   const t = TODAY();
   return [x.due && (x.due < t && !x.done ? 'overdue · ' : '') + nice(x.due), x.type === 'wait' && !x.done && `waiting ${Math.max(0, -daysTo(x.at))} days`,
-    x.type === 'learn' && x.rev && 'review ' + nice(x.rev), x.goal && S.goals.find(g => g.id === x.goal) && '❀ ' + S.goals.find(g => g.id === x.goal).title.slice(0, 30)].filter(Boolean).map(esc).join(' · ');
+    x.type === 'learn' && x.rev && 'review ' + nice(x.rev), x.type === 'ev' && '🌱 ' + x.q + ' · ' + nice(x.at), x.goal && S.goals.find(g => g.id === x.goal) && '❀ ' + S.goals.find(g => g.id === x.goal).title.slice(0, 30)].filter(Boolean).map(esc).join(' · ');
 }
 function ibItem(x) {
   const m = ibMeta(x), edit = `<button class="x" data-act="ibedit" data-id="${x.id}" aria-label="Edit or sort" aria-expanded="${ibOpenId === x.id}">⋯</button>`;
@@ -67,7 +83,7 @@ function ibItem(x) {
     : `<div class="row" style="padding:8px 4px;min-height:48px;border-bottom:1px dashed var(--line)"><span aria-hidden="true">${IB_TYPES[x.type][0]}</span><span class="grow">${esc(x.t)}${x.use ? `<span class="muted" style="display:block">→ ${esc(x.use)}</span>` : ''}${m ? `<span class="muted" style="display:block">${m}</span>` : ''}</span>${edit}</div>`;
   return `<div id="ib-${x.id}">${head}${ibOpenId !== x.id ? '' : `<div class="card" style="margin:4px 0 12px;background:var(--bg)">
     <div class="field"><b>Text</b><input type="text" data-f="ib:t" data-id="${x.id}" value="${esc(x.t)}"></div>${typeChips(x.type, 'ibtype', x.id + ':')}
-    ${x.type === 'learn' ? learnFields(x, 'ib', x.id) : `<div class="field"><b>Date</b><input type="date" data-f="ib:due" data-id="${x.id}" value="${esc(x.due)}"></div>`}
+    ${x.type === 'learn' ? learnFields(x, 'ib', x.id) : x.type === 'ev' ? evField(x, 'ib', x.id) : `<div class="field"><b>Date</b><input type="date" data-f="ib:due" data-id="${x.id}" value="${esc(x.due)}"></div>`}
     <div class="field"><b>Move into a track as a step</b>${goalSelect('ib:move', x.id, '', 'Pick a track…')}</div>
     <div class="btns">${x.type === 'wait' && !x.done ? `<button class="btn ghost" data-act="ibnudge" data-id="${x.id}">Checked in · wait 7 more days</button>` : ''}${x.type === 'learn' && x.rev ? `<button class="btn ghost" data-act="ibrev" data-id="${x.id}">Reviewed ✓</button>` : ''}<button class="btn ghost" data-act="ibdel" data-id="${x.id}">Delete</button></div></div>`}</div>`;
 }
@@ -75,7 +91,7 @@ const snip = (s, q) => { const i = s.toLowerCase().indexOf(q); return (i > 40 ? 
 function ibSearch(q) { // diary pages, inbox + learning, track titles + steps; 2+ letters
   q = q.trim().toLowerCase(); if (q.length < 2) return [];
   const hit = s => String(s || '').toLowerCase().includes(q), out = [];
-  for (const [d, v] of Object.entries(S.days).sort((a, b) => b[0].localeCompare(a[0]))) if (hit(v.text)) out.push(['d:' + d, '✎ Diary ' + nice(d), snip(v.text, q)]);
+  for (const [d, v] of Object.entries(S.days).sort((a, b) => b[0].localeCompare(a[0]))) { const f = [v.text, v.glad].find(hit); if (f) out.push(['d:' + d, '✎ Diary ' + nice(d), snip(f, q)]); }
   for (const x of S.inbox || []) { const f = [x.t, x.use, x.take, x.src].find(hit); if (f) out.push(['i:' + x.id, IB_TYPES[x.type].join(' '), snip(f, q)]); }
   for (const g of S.goals) { if (hit(g.title)) out.push(['g:' + g.id, '❀ Track', g.title]); for (const x of steps(g)) if (hit(x.t)) out.push(['g:' + g.id, '❀ ' + g.title.slice(0, 30), x.t]); }
   return out.slice(0, 30);
@@ -86,9 +102,9 @@ function vInbox() {
   const L = capType === 'learn', open = ibOpen(), rev = ibReviews(), done = (S.inbox || []).filter(x => x.done).slice(0, 20);
   const groups = Object.keys(IB_TYPES).map(k => [k, open.filter(x => x.type === k && !rev.includes(x)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'))]).filter(([, xs]) => xs.length);
   return `<div class="card"><h3>Capture</h3><p class="muted">Capture first, sort later.</p>
-    <input type="text" id="cap-t" data-f="cap:t" data-id="cap" data-enter="capture" value="${esc(cap.t)}" placeholder="${L ? 'Topic: what did I learn about?' : 'One line…'}" aria-label="What to capture">
-    ${typeChips(capType, 'captype')}${L ? learnFields(cap, 'cap', 'cap') : ''}
-    <div class="row wrap" style="align-items:end">${L ? '' : `<label class="grow muted">Date (optional)<input type="date" data-f="cap:due" data-id="cap" value="${esc(cap.due)}"></label>`}<button class="btn" data-act="capsave">Save</button></div></div>
+    <input type="text" id="cap-t" data-f="cap:t" data-id="cap" data-enter="capture" value="${esc(cap.t)}" placeholder="${L ? 'Topic: what did I learn about?' : capType === 'ev' ? 'What did I do that shows I am growing?' : 'One line…'}" aria-label="What to capture">
+    ${typeChips(capType, 'captype')}${L ? learnFields(cap, 'cap', 'cap') : capType === 'ev' ? evField(cap, 'cap', 'cap') : ''}
+    <div class="row wrap" style="align-items:end">${L || capType === 'ev' ? '' : `<label class="grow muted">Date (optional)<input type="date" data-f="cap:due" data-id="cap" value="${esc(cap.due)}"></label>`}<button class="btn" data-act="capsave">Save</button></div></div>
   <div class="card"><input type="search" id="ibq" value="${esc(ibq)}" placeholder="🔍 Search diary, inbox, learning, tracks" aria-label="Search"><div id="ibres" aria-live="polite">${ibResults(ibq)}</div></div>
   ${rev.length ? `<div class="card"><h3>📚 Time to review</h3><p class="muted">Read it again. Did you use it?</p>${rev.map(ibItem).join('')}</div>` : ''}
   ${groups.map(([k, xs]) => `<div class="card"><h3>${IB_TYPES[k].join(' ')} <span class="muted">${xs.length}</span></h3>${xs.map(ibItem).join('')}</div>`).join('') || (rev.length ? '' : '<p class="muted" style="text-align:center">Inbox is empty. Nice.</p>')}
@@ -108,19 +124,27 @@ const rvNums = s => [['❀', s.steps, 'track steps done'], ['↻', s.routines + 
 function rvText(wk) {
   const r = S.reviews?.[wk] || {};
   return `Weekly review, week of ${nice(wk)}\nNumbers: ${rvNums(weekStats(wk)).map(([, n, l]) => n + ' ' + l).join(', ')}\n`
-    + RV_Q.map(([k, n]) => `${n}: ${(r[k] || '-').trim()}`).join('\n');
+    + RV_Q.map(([k, n]) => `${n}: ${(r[k] || '-').trim()}`).join('\n') + (evList(wk).length ? '\nEvidence: ' + evList(wk).map(x => `${x.t} (${x.q})`).join('; ') : '');
 }
 function vReview() {
   const wk = rvWeek(), r = S.reviews?.[wk] || {}, past = Object.keys(S.reviews || {}).filter(k => k !== wk && S.reviews[k].at).sort().reverse().slice(0, 4);
   return `<p class="muted">10 minutes. Week of ${nice(wk)} to ${nice(addDays(wk, 6))}.</p>
   <div class="card"><h3>Your week in numbers</h3><div class="ig">${rvNums(weekStats(wk)).map(([ic, n, l]) => `<div class="igt" style="justify-items:center;text-align:center"><span class="igi" aria-hidden="true">${ic}</span><b style="font-size:1.3rem">${n}</b><span class="igm">${l}</span></div>`).join('')}</div>
     <p class="cheer" style="text-align:center">A good week can just mean you got through it.</p></div>
+  <div class="card"><h3>🌱 This week's evidence</h3>${evList(wk).map(x => `<p style="margin:6px 0">${esc(x.t)} <span class="muted">· ${esc(x.q)}</span></p>`).join('') || '<p class="muted">None saved this week. Any small moment you handled well? <button class="linkbtn" data-act="evnew">Add one</button></p>'}</div>
   <div class="card">${RV_Q.map(([k, n]) => `<div class="field"><b>${n}</b><textarea data-f="rv:${k}" data-id="${wk}" rows="2">${esc(r[k])}</textarea></div>`).join('')}
     <p class="muted">Saves as you type.</p><div class="btns"><button class="btn" data-act="rvdone" data-id="${wk}">${r.at ? 'Saved ✓ close' : 'Done ✓'}</button><button class="btn ghost" data-act="rvcopy" data-id="${wk}">Copy for Muse</button></div></div>
   ${past.length ? `<h3 style="margin:14px 4px 0">Earlier weeks</h3>${past.map(w => `<details class="card"><summary class="row" style="cursor:pointer;min-height:44px;list-style:none"><b class="grow">Week of ${nice(w)}</b><span class="muted">tap</span></summary>
     ${RV_Q.filter(([k]) => S.reviews[w][k]).map(([k, n]) => `<p><b class="muted">${n}</b><br>${esc(S.reviews[w][k])}</p>`).join('')}</details>`).join('')}` : ''}`;
 }
-const IB_SHEETS = {inbox: ['📥 Inbox', () => vInbox()], review: ['🌿 Weekly review', () => vReview()]};
+function vEvidence() { // newest first; a count per quality, no scores
+  const xs = evList(), n = q => xs.filter(x => x.q === q).length;
+  return `<p class="muted">Moments that show who you are becoming: something you handled, learned, said or did on your own. Add one with the + button (type 🌱 Evidence).</p>
+  <div class="btns" style="margin-bottom:8px"><button class="btn" data-act="evnew">+ Add a moment</button></div>
+  ${xs.length ? `<div class="chips">${EV_Q.filter(n).map(q => `<span class="tag" style="--c:var(--accent)">${q} · ${n(q)}</span>`).join('')}</div>
+  <div class="card">${xs.map(ibItem).join('')}</div>` : '<div class="card"><p class="cheer">Nothing yet. Think of one thing this week you did a little better than before. That counts.</p></div>'}`;
+}
+const IB_SHEETS = {inbox: ['📥 Inbox', () => vInbox()], review: ['🌿 Weekly review', () => vReview()], evidence: ['🌱 Evidence of becoming', () => vEvidence()]};
 
 // ---------- typing + clicks (merged into the main handlers) ----------
 function ibInput(el, f) { // returns true when the page should re-render
@@ -136,6 +160,7 @@ addEventListener('input', e => { if (e.target.id === 'ibq') { ibq = e.target.val
 const ibFocus = sel => requestAnimationFrame(() => document.querySelector(sel)?.focus());
 const ibActs = (id, el) => ({
   ibnew: () => { sheetFrom = el; sheet = 'inbox'; ibFocus('#cap-t'); },
+  evnew: () => { capType = 'ev'; cap = {q: EV_Q[0]}; sheetFrom = el; sheet = 'inbox'; ibFocus('#cap-t'); },
   ibsearch: () => { sheetFrom = el; sheet = 'inbox'; ibFocus('#ibq'); },
   captype: () => { capType = id; if (id === 'learn') cap.rev ||= addDays(TODAY(), 7); ibFocus('#cap-t'); },
   capsave: () => { if (!capSave()) { ibFocus('#cap-t'); return true; } ibFocus('#cap-t'); },
@@ -148,6 +173,9 @@ const ibActs = (id, el) => ({
     if (k === 'd') { view = 'diary'; diaryDate = v; sheet = null; window.scrollTo(0, 0); }
     if (k === 'g') { view = 'tracks'; areaFilter = 'all'; openGoal = v; sheet = null; window.scrollTo(0, 0); }
     if (k === 'i') { ibOpenId = v; ibq = ''; setTimeout(() => document.getElementById('ib-' + v)?.scrollIntoView({block: 'center'}), 0); } },
+  clearold: () => { clearOld(); },
+  welcomeok: () => { welcomeOff = true; },
+  energy: () => { const d = S.days[TODAY()] || {}; setDay(TODAY(), {energy: d.energy === +id ? undefined : +id}); },
   rvdone: () => { ((S.reviews ||= {})[id] ||= {}).at = TODAY(); sheet = null; },
   rvcopy: () => { const txt = rvText(id); (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => { el.textContent = 'Copied ✓'; }, () => prompt('Copy this:', txt)); return true; },
 });
@@ -181,5 +209,12 @@ function inboxTest(ok) {
   const old = fromAny({v: 4, goals: [{id: 'k', title: 'kept', area: 'life', stages: []}], routines: [], days: {}, plansAdded: 1, skinAdded: 1});
   ok(old.inboxAdded && Array.isArray(old.inbox) && old.goals.some(x => x.title === 'kept'), 'old journals get an empty inbox, data kept');
   ok(!/banyan|ruby gaea|visa|oshc|cdu|hoai|placement/i.test(JSON.stringify(SEED_GOALS())), 'public seed has no personal details');
+  capType = 'ev'; cap = {t: 'Stayed calm when a client shouted', q: 'Resilience'};
+  ok(capSave(t) && S.inbox[0].q === 'Resilience' && cap.q === 'Resilience' && !ibOpen().some(x => x.type === 'ev'), 'evidence: saved with its quality, not in the to-sort Inbox');
+  ok(evList('2026-12-07').length === 1 && /Evidence: Stayed calm.*Resilience/.test(rvText('2026-12-07')), 'evidence shows in that week\'s review');
+  ok(awayDays('2026-12-01', t) === 7 && awayDays('', t) === 0 && awayDays(t, t) === 0, 'days away');
+  S.inbox.push({id: 'o1', type: 'task', t: 'Old', due: '2026-12-01', at: '2026-12-01'}, {id: 'o2', type: 'task', t: 'Now', due: t, at: t});
+  clearOld(t); ok(!S.inbox.find(x => x.id === 'o1').due && S.inbox.find(x => x.id === 'o1') && S.inbox.find(x => x.id === 'o2').due === t, 'welcome back: old dates cleared, tasks kept, today kept');
+  S.days[t] = {energy: 0}; ok(lowDay(t) && !lowDay('2026-12-07'), 'low-energy day');
   S = S0; [capType, cap] = c0;
 }

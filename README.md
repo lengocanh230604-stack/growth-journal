@@ -1,4 +1,4 @@
-# Growth Journal (v7, 8 Dec 2026)
+# Growth Journal (v8, 8 Dec 2026)
 
 A calm, pastel journal with real, measurable goals. Works offline, no account, nothing paid.
 
@@ -55,6 +55,11 @@ A calm, pastel journal with real, measurable goals. Works offline, no account, n
   - **Search** (top of the Inbox, or Diary → 🔍 Search): diary pages, inbox + learning notes, track titles and steps. Tap a result to jump there.
   - **Today → "Tasks + waiting"**: overdue and due-today tasks (tick them right there), "Waiting for" older than 7 days ("check in?"), learning reviews; 3 lines at most, the rest in the Inbox. No projects, no dependencies, no time tracking (on purpose).
 - **Weekly review** (v7, 10 min): Today shows it on Sunday and Monday (Monday = last week); always in Diary → 🌿 Weekly review. Your week in numbers (track steps done, daily routine %, practice days, skin check-ins, overdue tasks, work hours), then 5 prompts: 3 wins / what I avoided / what I learned about myself / next week's focus (3 at most) / what to stop. "A good week can just mean you got through it." Saved per week; "Copy for Muse" copies it. Track steps ticked from v7 on carry the date they were done.
+- **v8 (ChatGPT's "growth system" brief, kept small):**
+  - **Evidence of becoming**: + → type 🌱 Evidence: one line + what it shows (competence, independence, leadership, emotional maturity, resilience, other). Diary → 🌱 My evidence lists them (a count per quality, no scores); the weekly review shows that week's evidence. Not part of the to-sort Inbox.
+  - **Welcome back**: after 4+ days away, Today says "pick one thing" and can clear old task dates (the tasks stay in the Inbox).
+  - **Energy (optional)** under mood: 🪫 Low folds Today down to routine, next step and tasks ("the minimum counts"); tap again to undo.
+  - **End of day** (after 6 pm): "One thing I'm glad I did today", saved on that day's diary page (searchable).
 - **Backup nudge** (v7): Today shows "save a backup?" when the last one is over 14 days old (or never). The backup page shows the last date and says it covers diary, tracks, inbox, reviews, CV text and skin photos.
 - **Routines**: real chores and checks ("edit me" = change to yours). **Diary**: one page a day.
 - **⇩ (top right)**: backup, restore, kitchen goal, start fresh.
