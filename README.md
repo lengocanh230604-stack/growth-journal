@@ -1,4 +1,4 @@
-# Growth Journal (v8, 8 Dec 2026)
+# Growth Journal (v9, 8 Dec 2026)
 
 A calm, pastel journal with real, measurable goals. Works offline, no account, nothing paid.
 
@@ -19,6 +19,7 @@ A calm, pastel journal with real, measurable goals. Works offline, no account, n
 - `cv.js`: the CV + cover letter editor (no personal text inside).
 - `extras.js`: gym body-part pop-ups, Body/BMI card, English feedback, Ask Muse.
 - `inbox.js`: Quick capture (+), Inbox, Today's tasks card, weekly review, search, backup nudge.
+- `glance.js`: the "At a glance" tile page.
 - `skin.js`: the Skin page (routine, check-in, progress, products). Only general steps live here; your check-ins, photos and products stay in the browser.
 - `notes/cv-master.js`: PRIVATE master CV + letter. Git-ignored, never online; the laptop copy loads it into the browser once.
 - `notes/seed-private.js`: PRIVATE starting tracks, chores and job status (used for a new journal or "Start fresh" on the laptop). Git-ignored. Online, a new journal starts from generic "edit me" examples instead.
@@ -55,6 +56,7 @@ A calm, pastel journal with real, measurable goals. Works offline, no account, n
   - **Search** (top of the Inbox, or Diary → 🔍 Search): diary pages, inbox + learning notes, track titles and steps. Tap a result to jump there.
   - **Today → "Tasks + waiting"**: overdue and due-today tasks (tick them right there), "Waiting for" older than 7 days ("check in?"), learning reviews; 3 lines at most, the rest in the Inbox. No projects, no dependencies, no time tracking (on purpose).
 - **Weekly review** (v7, 10 min): Today shows it on Sunday and Monday (Monday = last week); always in Diary → 🌿 Weekly review. Your week in numbers (track steps done, daily routine %, practice days, skin check-ins, overdue tasks, work hours), then 5 prompts: 3 wins / what I avoided / what I learned about myself / next week's focus (3 at most) / what to stop. "A good week can just mean you got through it." Saved per week; "Copy for Muse" copies it. Track steps ticked from v7 on carry the date they were done.
+- **At a glance** (v9): ▦ (top right) or "▦ Everything at a glance" on Today opens one page of tiles: this month's calendar (● deadlines, green = diary written; tap a day = that diary page), My day (mood, energy, routine ring, steps/practice/tasks), Next steps (job steps stay "🔒 Personal check-in"), Focus tracks with %, Inbox counts, Practice + skin, latest evidence / well done, a Start 10 min timer, Kitchen. Read-only: tap a tile to open the editable place.
 - **v8 (ChatGPT's "growth system" brief, kept small):**
   - **Evidence of becoming**: + → type 🌱 Evidence: one line + what it shows (competence, independence, leadership, emotional maturity, resilience, other). Diary → 🌱 My evidence lists them (a count per quality, no scores); the weekly review shows that week's evidence. Not part of the to-sort Inbox.
   - **Welcome back**: after 4+ days away, Today says "pick one thing" and can clear old task dates (the tasks stay in the Inbox).

@@ -172,7 +172,7 @@ const ibActs = (id, el) => ({
   ibgo: () => { const [k, v] = [id[0], id.slice(2)];
     if (k === 'd') { view = 'diary'; diaryDate = v; sheet = null; window.scrollTo(0, 0); }
     if (k === 'g') { view = 'tracks'; areaFilter = 'all'; openGoal = v; sheet = null; window.scrollTo(0, 0); }
-    if (k === 'i') { ibOpenId = v; ibq = ''; setTimeout(() => document.getElementById('ib-' + v)?.scrollIntoView({block: 'center'}), 0); } },
+    if (k === 'i') { sheet = 'inbox'; ibOpenId = v; ibq = ''; setTimeout(() => document.getElementById('ib-' + v)?.scrollIntoView({block: 'center'}), 0); } },
   clearold: () => { clearOld(); },
   welcomeok: () => { welcomeOff = true; },
   energy: () => { const d = S.days[TODAY()] || {}; setDay(TODAY(), {energy: d.energy === +id ? undefined : +id}); },

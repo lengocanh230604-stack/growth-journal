@@ -126,6 +126,19 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 .ibBtn{right:80px;background:var(--accent);color:#2b2433;font-size:1.7rem;font-weight:400}
 @media(min-width:700px){.museBtn{bottom:22px}.musePanel{bottom:88px}}
 @media print{.museBtn,.musePanel{display:none!important}}
+/* v9: at a glance */
+.spanel.wide{max-width:1180px}
+.glance{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;cursor:pointer;min-width:0}
+.tile:hover{border-color:var(--accent)}.tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tile.dark{background:#4b2e57;color:#fbf3ea;border:0}.tile.dark .btn{background:#fbf3ea;color:#3b2444}
+.ring{width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-content:center;font-size:.85rem;background:radial-gradient(var(--card) 58%,transparent 59%),conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:.8rem;margin-top:4px}
+.cal button{position:relative;border:0;background:none;color:inherit;font:inherit;min-height:34px;border-radius:9px;cursor:pointer}
+.cal .out{opacity:.35}.cal .wr{background:color-mix(in srgb,var(--skills) 40%,transparent)}.cal .now{background:var(--accent);font-weight:700}
+.cal i{position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#e58a9a}
+.glnums{display:flex;gap:6px;margin-top:10px}.glnums span{flex:1;min-width:0;background:var(--bg);border-radius:12px;padding:6px 2px;text-align:center;font-size:.72rem;color:var(--soft)}.glnums b{display:block;font-size:1.3rem;color:var(--ink)}
+.glrow{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px dashed var(--line);background:none;font:inherit;color:inherit;padding:8px 2px;min-height:44px;cursor:pointer}.glrow:last-child{border-bottom:0}
 /* CV + cover letter editor */
 .ed{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
 .ed[hidden]{display:none}
@@ -153,6 +166,7 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 <body>
 <header>
   <div class="grow"><h1>Growth Journal</h1><small id="today"></small></div>
+  <button class="x" data-act="sheet" data-id="glance" aria-label="Everything at a glance">▦</button>
   <button class="x" data-act="go" data-id="backup" aria-label="Backup and settings">⇩</button>
   <button class="x" id="theme" aria-label="Light or dark">☾</button>
 </header>
@@ -168,6 +182,7 @@ ol.how{padding-left:22px;margin:8px 0}ol.how li{margin:4px 0}
 <script src="extras.js"></script>
 <script src="skin.js"></script>
 <script src="inbox.js"></script>
+<script src="glance.js"></script>
 <script src="notes/cv-master.js"></script><!-- private, git-ignored: only exists on the laptop -->
 <script src="notes/seed-private.js"></script><!-- private, git-ignored: my own starting tracks -->
 <script>
@@ -414,7 +429,7 @@ function vToday() {
     return `<i title="${k}" style="background:${n ? `color-mix(in srgb,var(--skills) ${30 + Math.min(1, n / 4) * 70}%,var(--line))` : 'var(--line)'}"></i>`;
   }).join('');
   const low = lowDay(t), eve = new Date().getHours() >= 18;
-  return `${welcomeCard(AWAY)}
+  return `<button class="linkbtn" data-act="sheet" data-id="glance">▦ Everything at a glance</button>${welcomeCard(AWAY)}
   <div class="card"><h3>How do you feel?</h3><div class="moods">${MOODS.map((m, i) => `<button data-act="mood" data-id="${i}" class="${day.mood === i ? 'on' : ''}"><span>${m[0]}</span>${m[1]}</button>`).join('')}</div>
     <div class="row wrap" style="margin-top:8px"><span class="muted">Energy (optional)</span><div class="chips">${ENERGY.map((n, i) => `<button class="chip small ${day.energy === i ? 'on' : ''}" style="--c:var(--skills)" data-act="energy" data-id="${i}" aria-pressed="${day.energy === i}">${n}</button>`).join('')}</div></div>
     ${low ? '<p class="cheer" style="margin:6px 0 0">Low energy day: the minimum counts. The rest is folded away for today.</p>' : ''}</div>
@@ -630,7 +645,7 @@ function render() {
   const XS = IB_SHEETS[sheet], pg = sheet?.startsWith('plan:') && S.goals.find(x => x.id === sheet.slice(5) && x.plan), gp = sheet?.startsWith('gym:') && GYM[sheet.slice(4)] && sheet.slice(4);
   if (sheet?.startsWith('plan:') && !pg || sheet?.startsWith('gym:') && !gp) sheet = null; // plan was removed
   sh.hidden = !sheet; document.body.style.overflow = sheet ? 'hidden' : '';
-  sh.innerHTML = sheet ? `<div class="spanel" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shead"><h2 id="sh-t" class="grow">${XS ? XS[0] : pg ? esc(planOf(pg).icon + ' ' + planOf(pg).name) : gp ? esc(GYM[gp].n) : sheet === 'skin' ? '🧴 Skin' : sheet === 'kitchen' ? 'Kitchen' : BOARD[sheet].title}</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
+  sh.innerHTML = sheet ? `<div class="spanel${sheet === 'glance' ? ' wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="shead"><h2 id="sh-t" class="grow">${XS ? XS[0] : pg ? esc(planOf(pg).icon + ' ' + planOf(pg).name) : gp ? esc(GYM[gp].n) : sheet === 'skin' ? '🧴 Skin' : sheet === 'kitchen' ? 'Kitchen' : BOARD[sheet].title}</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
     <div class="sbody">${XS ? XS[1]() : pg ? vPlan(pg) : gp ? vGym(gp) : sheet === 'skin' ? vSkin() : sheet === 'kitchen' ? vKitchen() : vBoard(sheet)}</div></div>` : '';
   if (sheet) sh.querySelector('.sbody').scrollTop = sheet === lastSheet ? top : 0; // keep place in the list after a tap; a new pop-up starts at the top
   lastSheet = sheet;
@@ -830,6 +845,7 @@ if (location.hash === '#selftest') {
   S = S0;
   skinTest(ok);
   inboxTest(ok);
+  glanceTest(ok);
   console.log('selftest done');
 }
 render();
